@@ -7,7 +7,10 @@ import UnitList from "./UnitList";
 import ChatRoom from "./ChatRoom";
 import SettingsModal from "./SettingsModal";
 import OperationBoard from "./OperationBoard";
+import FeedbackModal from "./FeedbackModal";
+import type { FeedbackMemo } from "@/lib/feedback";
 import { useOperations } from "@/lib/use-operations";
+import { useWakeLock } from "@/lib/use-wake-lock";
 import { UNITS } from "@/lib/units";
 import { DEFAULT_SETTINGS, STORAGE_KEYS, usePersistentState } from "@/lib/storage";
 import { applyTheme, DEFAULT_THEME, isThemeId, type ThemeId } from "@/lib/theme";
@@ -36,8 +39,13 @@ export default function CommandCenter() {
   const activeUnit = boardView ? undefined : units.find((u) => u.id === searchParams.get("unit"));
   const roomOpen = Boolean(activeUnit) || boardView;
   const ops = useOperations(settings, units);
+  // 프로젝트 진행 중에는 화면이 꺼지지 않게 (꺼지면 브라우저가 멈춰요)
+  useWakeLock(Boolean(ops.runningId));
 
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // 불편 메모함 (AI 호출 없음)
+  const [feedback, setFeedback] = usePersistentState<FeedbackMemo[]>(STORAGE_KEYS.feedback, []);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   // 모바일 채팅 화면에서 ☰로 여는 팀 목록 드로어
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -116,6 +124,11 @@ export default function CommandCenter() {
         setDrawerOpen(false);
         setSettingsOpen(true);
       }}
+      onOpenFeedback={() => {
+        setDrawerOpen(false);
+        setFeedbackOpen(true);
+      }}
+      openFeedback={feedback.filter((m) => !m.done).length}
       theme={theme}
       onThemeChange={setTheme}
     />
@@ -181,6 +194,15 @@ export default function CommandCenter() {
           <EmptyState />
         )}
       </main>
+
+      {feedbackOpen && (
+        <FeedbackModal
+          memos={feedback}
+          where={boardView ? "프로젝트 보드" : activeUnit ? `${activeUnit.name} 톡방` : "팀 목록"}
+          onChange={setFeedback}
+          onClose={() => setFeedbackOpen(false)}
+        />
+      )}
 
       {settingsOpen && (
         <SettingsModal

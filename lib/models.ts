@@ -46,9 +46,33 @@ export function getModel(id: string): ModelOption | undefined {
   return MODELS.find((m) => m.id === id);
 }
 
-export function resolveModelId(unit: Unit, settings: Settings): string {
+/** 대표님이 설정에서 고른 모델 (없으면 등급 기본값). 설정 화면에서 써요 */
+export function chosenModelId(unit: Unit, settings: Settings): string {
   const chosen = settings.unitModels[unit.id];
   return chosen && getModel(chosen) ? chosen : DEFAULT_MODEL_BY_TIER[unit.defaultTier];
+}
+
+const PROVIDER_ORDER: Provider[] = ["anthropic", "openai", "gemini"];
+
+/**
+ * 실제로 쓸 모델: 고른 모델의 회사 키가 없으면, 키가 있는 회사의 같은 등급 모델로 자동 대체해요.
+ * (키가 하나도 없으면 고른 모델 그대로 → 화면에서 "키 없음" 안내)
+ */
+export function resolveModelId(unit: Unit, settings: Settings): string {
+  const chosen = chosenModelId(unit, settings);
+  const model = getModel(chosen)!;
+  if (settings.keys[model.provider]) return chosen;
+  for (const provider of PROVIDER_ORDER) {
+    if (!settings.keys[provider]) continue;
+    const alt = MODELS.find((m) => m.provider === provider && m.tier === model.tier);
+    if (alt) return alt.id;
+  }
+  return chosen;
+}
+
+/** 자동 대체됐는지 (화면 표시용) */
+export function isModelFallback(unit: Unit, settings: Settings): boolean {
+  return resolveModelId(unit, settings) !== chosenModelId(unit, settings);
 }
 
 export interface TokenUsage {

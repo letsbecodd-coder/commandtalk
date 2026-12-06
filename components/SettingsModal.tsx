@@ -14,7 +14,7 @@ import {
   PROVIDER_LABEL,
   TIER_LABEL,
   getModel,
-  resolveModelId,
+  chosenModelId,
 } from "@/lib/models";
 import type { ApiKeys, Provider, Settings, Unit } from "@/lib/types";
 
@@ -49,7 +49,7 @@ export default function SettingsModal({
 }) {
   const [draft, setDraft] = useState<Settings>(() => ({
     keys: { ...settings.keys },
-    unitModels: Object.fromEntries(units.map((u) => [u.id, resolveModelId(u, settings)])),
+    unitModels: Object.fromEntries(units.map((u) => [u.id, chosenModelId(u, settings)])),
     githubRepo: settings.githubRepo ?? "",
     board: { ...settings.board },
     opCallLimit: settings.opCallLimit || 20,
@@ -363,7 +363,8 @@ export default function SettingsModal({
                 <span className="flex items-center gap-2">
                   {missingKey && (
                     <span className="text-[11px] text-amber">
-                      {PROVIDER_LABEL[model.provider]} 키 필요
+                      {PROVIDER_LABEL[model.provider]} 키 없음
+                      {PROVIDERS.some((p) => draft.keys[p]) ? " → 키 있는 회사 모델로 자동 대체" : ""}
                     </span>
                   )}
                   <select

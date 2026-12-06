@@ -12,6 +12,8 @@ export const STORAGE_KEYS = {
   customUnits: "commandtalk:custom-units",
   theme: "commandtalk:theme",
   operations: "commandtalk:operations",
+  unitTweaks: "commandtalk:unit-tweaks",
+  feedback: "commandtalk:feedback",
 } as const;
 
 export const DEFAULT_SETTINGS: Settings = {

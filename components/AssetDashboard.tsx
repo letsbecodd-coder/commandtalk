@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, Pencil, X } from "lucide-react";
 import ProgressBar from "./ui/ProgressBar";
 import { DEFAULT_ASSETS, STORAGE_KEYS, usePersistentState } from "@/lib/storage";
-import { formatManWon, formatTime, formatWon } from "@/lib/format";
+import { formatManWon, formatTime, formatWon, projectGoal } from "@/lib/format";
 import type { AssetState } from "@/lib/types";
 
 const ACCOUNT_COLORS = ["bg-signal", "bg-amber", "bg-sky-400", "bg-fuchsia-400"];
@@ -32,10 +32,12 @@ export default function AssetDashboard() {
   const total = assets.accounts.reduce((s, a) => s + a.balance, 0);
   const pct = assets.target > 0 ? (total / assets.target) * 100 : 0;
   const remaining = Math.max(0, assets.target - total);
+  const projection = projectGoal(remaining, assets.monthlySaving);
 
   function startEdit() {
     setDraft({
       target: assets.target.toLocaleString("ko-KR"),
+      monthly: assets.monthlySaving ? assets.monthlySaving.toLocaleString("ko-KR") : "",
       ...Object.fromEntries(
         assets.accounts.map((a) => [a.id, a.balance ? a.balance.toLocaleString("ko-KR") : ""]),
       ),
@@ -51,6 +53,7 @@ export default function AssetDashboard() {
         balance: parseAmount(draft[a.id] ?? ""),
       })),
       updatedAt: Date.now(),
+      monthlySaving: parseAmount(draft.monthly ?? "") || undefined,
     });
     setEditing(false);
   }
@@ -72,6 +75,14 @@ export default function AssetDashboard() {
                 {pct.toFixed(1)}%
               </span>
               {" · "}남은 금액 {formatManWon(remaining)}
+            </p>
+            <p className="mt-1 text-xs font-semibold text-ink-dim">
+              {projection
+                ? `📅 ${projection.label}`
+                : "📅 월 저축액을 넣으면 달성 예상 시점을 알려 드려요"}
+              {assets.monthlySaving ? (
+                <span className="font-normal text-ink-faint"> · 매달 {formatManWon(assets.monthlySaving)}</span>
+              ) : null}
             </p>
           </div>
           {editing ? (
@@ -134,6 +145,17 @@ export default function AssetDashboard() {
             </li>
           ))}
         </ul>
+
+        {editing && (
+          <label className="mt-2 flex items-center gap-2 text-xs text-ink-dim">
+            월 저축액
+            <AmountInput
+              value={draft.monthly ?? ""}
+              onChange={(v) => setDraft((d) => ({ ...d, monthly: v }))}
+              label="월 저축액"
+            />
+          </label>
+        )}
 
         {editing && (
           <label className="mt-2 flex items-center gap-2 text-xs text-ink-dim">

@@ -14,6 +14,7 @@ import {
   type TaskStatus,
 } from "@/lib/operations";
 import type { BoardStatus } from "@/lib/use-operations";
+import Markdown from "./Markdown";
 import type { Settings, Unit } from "@/lib/types";
 
 const EXAMPLES = [
@@ -320,8 +321,8 @@ function OperationDetail({
       {op.finalReport !== undefined && (
         <section className="animate-pop rounded-3xl bg-signal/10 p-4 shadow-soft ring-2 ring-signal/30">
           <h3 className="text-sm font-extrabold">👔 기획실장 종합 보고</h3>
-          <div className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed">
-            {op.finalReport || <span className="animate-pulse text-xs text-ink-dim">작성 중…</span>}
+          <div className="mt-2 text-sm leading-relaxed">
+            {op.finalReport ? <Markdown text={op.finalReport} /> : <span className="animate-pulse text-xs text-ink-dim">작성 중…</span>}
             {op.status === "reporting" && op.finalReport && (
               <span className="ml-1 inline-block h-2 w-2 animate-bounce rounded-full bg-signal align-middle" />
             )}
@@ -377,8 +378,8 @@ function TaskCard({ task }: { task: OpTask }) {
                   {a.sources?.length ? ` · 🔎 출처 ${a.sources.length}건` : ""}
                   {a.sourcesMissing && <span className="text-alert"> · ⚠ 출처 없음</span>}
                 </summary>
-                <div className="whitespace-pre-wrap break-words px-3 pb-3 leading-relaxed">
-                  {a.report || (a.error ? "" : <span className="animate-pulse text-xs text-ink-dim">작성 중…</span>)}
+                <div className="px-3 pb-3 leading-relaxed">
+                  {a.report ? <Markdown text={a.report} /> : a.error ? null : <span className="animate-pulse text-xs text-ink-dim">작성 중…</span>}
                   {a.error && <span className="text-xs font-semibold text-alert">⚠ {a.error}</span>}
                   {a.sources && a.sources.length > 0 && (
                     <ol className="mt-2 space-y-0.5 text-[11px]">

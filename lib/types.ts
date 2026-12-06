@@ -87,6 +87,8 @@ export interface ChatMessage {
     sources?: SearchSource[];
     /** 출처가 필요한 팀인데 답변에 출처 표시가 없음 (기획실장 반려 대상) */
     sourcesMissing?: boolean;
+    /** 대표님 평가 👍👎 */
+    rating?: "up" | "down";
     /** 개발팀 PR 제안의 승인 상태 */
     pr?: PrState;
     /** 열린 PR을 업데이트하는 제안이면 그 PR (없으면 새 PR) */
@@ -113,6 +115,8 @@ export interface AssetState {
   target: number;
   accounts: AssetAccount[];
   updatedAt: number | null;
+  /** 한 달에 모으는 금액 (달성 예상 시점 계산용) */
+  monthlySaving?: number;
 }
 
 /** #9 성과분석팀 성과 보드 항목 (대표님이 직접 입력) */

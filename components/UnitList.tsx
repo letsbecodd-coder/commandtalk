@@ -1,6 +1,6 @@
 "use client";
 
-import { Palette, Settings as SettingsIcon } from "lucide-react";
+import { MessageSquarePlus, Palette, Settings as SettingsIcon } from "lucide-react";
 import { THEMES, type ThemeId } from "@/lib/theme";
 import { toDisplayText } from "@/lib/pr-protocol";
 import { hideUnitBlock } from "@/lib/custom-units";
@@ -15,6 +15,9 @@ interface Props {
   settings: Settings;
   onSelect: (id: string) => void;
   onOpenSettings: () => void;
+  /** 불편 메모함 열기 + 아직 안 고친 메모 수 */
+  onOpenFeedback: () => void;
+  openFeedback: number;
   /** 진행 중인 프로젝트 수 (프로젝트 보드 배지) */
   runningOps: number;
   theme: ThemeId;
@@ -28,6 +31,8 @@ export default function UnitList({
   settings,
   onSelect,
   onOpenSettings,
+  onOpenFeedback,
+  openFeedback,
   runningOps,
   theme,
   onThemeChange,
@@ -49,6 +54,20 @@ export default function UnitList({
           </div>
         </div>
         <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onOpenFeedback}
+            className="relative rounded-full p-2.5 text-ink-dim hover:bg-panel-2 hover:text-ink"
+            aria-label={`불편 메모함${openFeedback ? ` (${openFeedback}건)` : ""}`}
+            title="불편 메모함 (0원)"
+          >
+            <MessageSquarePlus className="h-5 w-5" />
+            {openFeedback > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-signal px-1 text-[9px] font-bold text-on-signal">
+                {openFeedback > 9 ? "9+" : openFeedback}
+              </span>
+            )}
+          </button>
           <button
             type="button"
             onClick={() => onThemeChange(nextTheme.id)}

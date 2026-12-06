@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { GitPullRequest, Menu, Search, Trash2 } from "lucide-react";
+import { GitPullRequest, Menu, Search, SlidersHorizontal, Trash2 } from "lucide-react";
 import MessageBubble from "./MessageBubble";
+import TweakModal from "./TweakModal";
 import ChatInput from "./ChatInput";
 import AssetDashboard from "./AssetDashboard";
 import PerformanceBoard from "./PerformanceBoard";
@@ -11,6 +12,7 @@ import ProjectBar from "./ProjectBar";
 import UnitCreationCard from "./UnitCreationCard";
 import { parseUnitProposal } from "@/lib/custom-units";
 import { buildContext } from "@/lib/unit-context";
+import { useWakeLock } from "@/lib/use-wake-lock";
 import { estimateCostUsd, getModel, PROVIDER_LABEL, resolveModelId } from "@/lib/models";
 import { hasCitations, searchWeb, streamChat } from "@/lib/chat-client";
 import { LIMITS, type ChatStreamEvent } from "@/lib/chat-protocol";
@@ -52,6 +54,7 @@ export default function ChatRoom({
   onOpenUnit,
 }: Props) {
   const model = getModel(resolveModelId(unit, settings));
+  const [tweakOpen, setTweakOpen] = useState(false);
   const hasKey = model ? Boolean(settings.keys[model.provider]) : false;
   const bottomRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -60,6 +63,8 @@ export default function ChatRoom({
     startedAt: number;
     status?: string;
   } | null>(null);
+  // 답변을 받는 동안 화면이 꺼지면 끊기니까 켜 둬요
+  useWakeLock(Boolean(streaming));
   const canSearch = unit.tools.includes("search");
   const [searchOn, setSearchOn] = useState(canSearch);
 
@@ -311,6 +316,15 @@ export default function ChatRoom({
         </div>
         <button
           type="button"
+          onClick={() => setTweakOpen(true)}
+          className="rounded-full p-2.5 text-ink-faint hover:bg-panel-2 hover:text-ink"
+          aria-label="팀 지침 조정"
+          title="팀 지침 조정 (말투·길이 등)"
+        >
+          <SlidersHorizontal className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
           onClick={handleClear}
           disabled={messages.length === 0}
           className="rounded-full p-2.5 text-ink-faint hover:bg-alert/10 hover:text-alert disabled:pointer-events-none disabled:opacity-30"
@@ -319,6 +333,7 @@ export default function ChatRoom({
           <Trash2 className="h-4 w-4" />
         </button>
       </header>
+      {tweakOpen && <TweakModal unit={unit} settings={settings} onClose={() => setTweakOpen(false)} />}
 
       {canGithub && (
         <ProjectBar
@@ -352,7 +367,15 @@ export default function ChatRoom({
           ) : (
             messages.map((m) => (
               <div key={m.id} className="flex flex-col gap-2">
-                <MessageBubble message={m} unit={unit} />
+                <MessageBubble
+                  message={m}
+                  unit={unit}
+                  onRate={
+                    m.role === "assistant" && m.meta
+                      ? (rating) => onUpdate(m.id, (x) => (x.meta ? { ...x, meta: { ...x.meta, rating } } : x))
+                      : undefined
+                  }
+                />
                 {m.meta?.pr && (
                   <PrApprovalCard
                     message={m}

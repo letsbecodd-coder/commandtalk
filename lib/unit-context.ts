@@ -2,15 +2,26 @@
 
 import { buildRosterContext } from "./custom-units";
 import { DEFAULT_ASSETS, STORAGE_KEYS, readJSON } from "./storage";
-import { formatWon } from "./format";
+import { formatWon, projectGoal } from "./format";
 import { buildPerformanceContext } from "./performance";
+import { buildRatingContext, buildTweakContext } from "./unit-tweaks";
 import type { AssetState, PerformanceItem, Settings, Unit } from "./types";
 
 /** 방별 추가 맥락: 회계팀은 잔고, 성과분석팀은 성과 보드, 개발팀은 대상 저장소, 기획실장은 현재 조직도 */
 export function buildContext(unit: Unit, settings: Settings, units: Unit[]): string | undefined {
+  // 팀 고유 맥락 + 대표님이 정한 추가 지침
+  return [baseContext(unit, settings, units), buildTweakContext(unit.id)].filter(Boolean).join("\n\n") || undefined;
+}
+
+function baseContext(unit: Unit, settings: Settings, units: Unit[]): string | undefined {
   if (unit.id === "chief") return buildRosterContext(units);
   if (unit.panel === "performance") {
-    return buildPerformanceContext(readJSON<PerformanceItem[]>(STORAGE_KEYS.performance, []));
+    return [
+      buildPerformanceContext(readJSON<PerformanceItem[]>(STORAGE_KEYS.performance, [])),
+      buildRatingContext(units),
+    ]
+      .filter(Boolean)
+      .join("\n\n");
   }
   if (unit.tools.includes("github")) {
     return settings.githubRepo
@@ -27,5 +38,8 @@ export function buildContext(unit: Unit, settings: Settings, units: Unit[]): str
     `목표: ${formatWon(assets.target)}`,
     ...lines,
     `합계: ${formatWon(total)} (달성률 ${pct}%)`,
+    assets.monthlySaving
+      ? `월 저축액: ${formatWon(assets.monthlySaving)} → ${projectGoal(Math.max(0, assets.target - total), assets.monthlySaving)?.label} (이자 제외 단순 계산)`
+      : "월 저축액: 아직 입력 안 함",
   ].join("\n");
 }

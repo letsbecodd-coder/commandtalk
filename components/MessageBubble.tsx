@@ -3,18 +3,22 @@ import { getModel } from "@/lib/models";
 import { toDisplayText } from "@/lib/pr-protocol";
 import { hideUnitBlock } from "@/lib/custom-units";
 import type { ChatMessage, Unit } from "@/lib/types";
+import Markdown from "./Markdown";
 
 export default function MessageBubble({
   message,
   unit,
   streaming = false,
   statusText,
+  onRate,
 }: {
   message: ChatMessage;
   unit: Unit;
   streaming?: boolean;
   /** 스트리밍 전 상태 문구 (예: 검색 중) */
   statusText?: string;
+  /** 👍👎 평가 (같은 버튼을 다시 누르면 취소) */
+  onRate?: (rating: "up" | "down" | undefined) => void;
 }) {
   if (message.role === "system") {
     return (
@@ -40,7 +44,7 @@ export default function MessageBubble({
         )}
         <div className="flex items-end gap-1.5">
           <div
-            className={`whitespace-pre-wrap break-words rounded-[1.35rem] px-3.5 py-2.5 text-sm leading-relaxed shadow-soft ${
+            className={`min-w-0 break-words rounded-[1.35rem] px-3.5 py-2.5 text-sm leading-relaxed shadow-soft ${
               mine
                 ? "order-2 rounded-tr-md bg-signal text-on-signal"
                 : "rounded-tl-md bg-panel text-ink"
@@ -53,13 +57,19 @@ export default function MessageBubble({
             ) : (
               <>
                 {/* 개발팀: 코드는 접고 보고만 보여줘요 (코드는 PR 카드·저장소에) */}
-                {mine
-                  ? message.content
-                  : unit.tools.includes("github")
-                    ? toDisplayText(message.content)
-                    : unit.id === "chief"
-                      ? hideUnitBlock(message.content) // 팀 설계안은 아래 카드로 보여줘요
-                      : message.content}
+                {mine ? (
+                  <span className="whitespace-pre-wrap">{message.content}</span>
+                ) : (
+                  <Markdown
+                    text={
+                      unit.tools.includes("github")
+                        ? toDisplayText(message.content)
+                        : unit.id === "chief"
+                          ? hideUnitBlock(message.content) // 팀 설계안은 아래 카드로 보여줘요
+                          : message.content
+                    }
+                  />
+                )}
                 {streaming && (
                   <span className="ml-1 inline-block h-2 w-2 animate-bounce rounded-full bg-signal align-middle" />
                 )}
@@ -85,6 +95,24 @@ export default function MessageBubble({
             {meta?.stopped && <span>중단됨</span>}
             {meta?.sourcesMissing && (
               <span className="text-alert">⚠ 출처 없음 · 반려 대상</span>
+            )}
+            {meta && onRate && (
+              <span className="ml-1 inline-flex gap-0.5">
+                {(["up", "down"] as const).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => onRate(meta.rating === r ? undefined : r)}
+                    aria-pressed={meta.rating === r}
+                    aria-label={r === "up" ? "좋은 답변" : "아쉬운 답변"}
+                    className={`rounded-full px-1 text-xs leading-none ${
+                      meta.rating === r ? "bg-signal/15 opacity-100" : meta.rating ? "opacity-30" : "opacity-50 hover:opacity-100"
+                    }`}
+                  >
+                    {r === "up" ? "👍" : "👎"}
+                  </button>
+                ))}
+              </span>
             )}
           </p>
         )}
