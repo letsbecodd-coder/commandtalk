@@ -5,6 +5,7 @@ import { Check, Cloud, Eye, EyeOff, KeyRound, Palette, ShieldAlert, Cpu, UserMin
 import { boardUrlProblem, buildInstallSql, generateBoardSecret, isValidBoardSecret } from "@/lib/board-client";
 import { OP_LIMITS } from "@/lib/operations";
 import Modal from "./ui/Modal";
+import InstallCard from "./pwa/InstallCard";
 import { THEMES, type ThemeId } from "@/lib/theme";
 
 import {
@@ -138,6 +139,8 @@ export default function SettingsModal({
           })}
         </div>
       </section>
+
+      <InstallCard />
 
       <section className="mt-6">
         <h3 className="flex items-center gap-2 text-sm font-semibold">

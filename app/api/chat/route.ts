@@ -9,7 +9,8 @@ import type { ProviderRequest, ProviderStream } from "@/lib/providers/types";
 import type { Provider } from "@/lib/types";
 
 // 스트리밍 응답 최대 시간 (초). Vercel Hobby 한도 안에서 설정
-export const maxDuration = 60;
+// 고성능 모델의 긴 답변(최대 16k 토큰)을 위해 넉넉하게 (Vercel 무료 플랜 상한 300초)
+export const maxDuration = 300;
 
 const PROVIDERS: Record<Provider, (req: ProviderRequest) => ProviderStream> = {
   anthropic: streamAnthropic,
