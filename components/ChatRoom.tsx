@@ -6,8 +6,9 @@ import MessageBubble from "./MessageBubble";
 import ChatInput from "./ChatInput";
 import AssetDashboard from "./AssetDashboard";
 import { estimateCostUsd, getModel, PROVIDER_LABEL, resolveModelId } from "@/lib/models";
-import { streamChat } from "@/lib/chat-client";
+import { hasCitations, searchWeb, streamChat } from "@/lib/chat-client";
 import { LIMITS, type ChatStreamEvent } from "@/lib/chat-protocol";
+import { buildSearchContext, type SearchSource } from "@/lib/search-protocol";
 import { DEFAULT_ASSETS, STORAGE_KEYS, readJSON } from "@/lib/storage";
 import { formatWon } from "@/lib/format";
 import type { AssetState, ChatMessage, Settings, Unit } from "@/lib/types";
@@ -52,7 +53,13 @@ export default function ChatRoom({
   const hasKey = model ? Boolean(settings.keys[model.provider]) : false;
   const bottomRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const [streaming, setStreaming] = useState<{ text: string; startedAt: number } | null>(null);
+  const [streaming, setStreaming] = useState<{
+    text: string;
+    startedAt: number;
+    status?: string;
+  } | null>(null);
+  const canSearch = unit.tools.includes("search");
+  const [searchOn, setSearchOn] = useState(canSearch);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
@@ -85,7 +92,39 @@ export default function ChatRoom({
     const controller = new AbortController();
     abortRef.current = controller;
     const startedAt = Date.now();
+
+    // 1) 검색 부대: 먼저 웹을 검색해서 근거 자료를 모아요
+    let sources: SearchSource[] | undefined;
+    let searchContext: string | undefined;
+    if (canSearch && searchOn) {
+      const searchKey = settings.keys.search;
+      if (!searchKey) {
+        onSend(systemMessage("🔍 검색 API 키가 없어 검색 없이 답변해요. ⚙️ 설정에서 입력하세요."));
+      } else {
+        setStreaming({ text: "", startedAt, status: `🔍 검색 중: ${text.slice(0, 40)}` });
+        try {
+          const result = await searchWeb({ query: text }, searchKey, controller.signal);
+          if (result.sources.length) {
+            sources = result.sources;
+            searchContext = buildSearchContext(result);
+          } else {
+            onSend(systemMessage("🔍 검색 결과가 없어 검색 없이 답변해요."));
+          }
+        } catch (err) {
+          if (controller.signal.aborted) {
+            if (abortRef.current === controller) abortRef.current = null;
+            setStreaming(null);
+            onSend(systemMessage("⏹ 응답을 중단했어요."));
+            return;
+          }
+          onSend(systemMessage(`⚠️ 검색 실패: ${err instanceof Error ? err.message : "알 수 없는 오류"} — 검색 없이 답변해요.`));
+        }
+      }
+    }
+
+    // 2) 모델 응답 스트리밍
     setStreaming({ text: "", startedAt });
+    const context = [buildContext(unit), searchContext].filter(Boolean).join("\n\n") || undefined;
 
     let reply = "";
     let usage: Extract<ChatStreamEvent, { type: "usage" }> | null = null;
@@ -94,7 +133,7 @@ export default function ChatRoom({
 
     try {
       const events = streamChat(
-        { unitId: unit.id, modelId: model.id, messages: history, context: buildContext(unit) },
+        { unitId: unit.id, modelId: model.id, messages: history, context },
         apiKey,
         controller.signal,
       );
@@ -116,6 +155,10 @@ export default function ChatRoom({
     }
 
     const stopped = controller.signal.aborted;
+    const sourceMeta = {
+      sources,
+      sourcesMissing: unit.requiresSources && !stopped ? !hasCitations(reply) : undefined,
+    };
     if (reply) {
       onSend({
         id: crypto.randomUUID(),
@@ -129,8 +172,9 @@ export default function ChatRoom({
               outputTokens: usage.outputTokens,
               costUsd: estimateCostUsd(usage.model, usage),
               stopped,
+              ...sourceMeta,
             }
-          : { modelId: model.id, inputTokens: 0, outputTokens: 0, costUsd: null, stopped },
+          : { modelId: model.id, inputTokens: 0, outputTokens: 0, costUsd: null, stopped, ...sourceMeta },
       });
     }
     for (const notice of notices) onSend(systemMessage(`ℹ️ ${notice}`));
@@ -218,6 +262,7 @@ export default function ChatRoom({
                 content: streaming.text,
                 createdAt: streaming.startedAt,
               }}
+              statusText={streaming.status}
             />
           )}
           <div ref={bottomRef} />
@@ -229,6 +274,7 @@ export default function ChatRoom({
         onSend={handleSend}
         busy={streaming !== null}
         onStop={() => abortRef.current?.abort()}
+        searchToggle={canSearch ? { on: searchOn, onToggle: () => setSearchOn((v) => !v) } : undefined}
       />
     </div>
   );

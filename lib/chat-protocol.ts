@@ -22,6 +22,7 @@ export const LIMITS = {
   /** 한 번에 보내는 대화 기록 수 (비용 상한) */
   historyMessages: 30,
   messageChars: 20_000,
-  contextChars: 4_000,
+  /** 잔고 맥락 + 검색 결과(최대 5건)를 담을 수 있는 크기 */
+  contextChars: 8_000,
   maxOutputTokens: 16_000,
 } as const;

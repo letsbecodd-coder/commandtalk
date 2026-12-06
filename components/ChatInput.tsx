@@ -1,19 +1,22 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { SendHorizontal, Square } from "lucide-react";
+import { Search, SendHorizontal, Square } from "lucide-react";
 
 export default function ChatInput({
   placeholder,
   onSend,
   busy = false,
   onStop,
+  searchToggle,
 }: {
   placeholder: string;
   onSend: (text: string) => void;
   /** 응답 수신 중: 전송 대신 중단 버튼 표시 */
   busy?: boolean;
   onStop?: () => void;
+  /** 검색 부대: 메시지마다 웹 검색할지 */
+  searchToggle?: { on: boolean; onToggle: () => void };
 }) {
   const [text, setText] = useState("");
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -35,6 +38,22 @@ export default function ChatInput({
       className="border-t border-line bg-panel/90 px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur md:px-6"
     >
       <div className="mx-auto flex max-w-3xl items-end gap-2">
+        {searchToggle && (
+          <button
+            type="button"
+            onClick={searchToggle.onToggle}
+            aria-pressed={searchToggle.on}
+            title={searchToggle.on ? "웹 검색 켜짐 (메시지마다 1회)" : "웹 검색 꺼짐"}
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition ${
+              searchToggle.on
+                ? "border-signal/60 bg-signal/10 text-signal"
+                : "border-line text-ink-faint hover:text-ink"
+            }`}
+            aria-label="웹 검색 켜기/끄기"
+          >
+            <Search className="h-4 w-4" />
+          </button>
+        )}
         <textarea
           ref={ref}
           value={text}

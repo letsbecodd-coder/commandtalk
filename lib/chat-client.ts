@@ -1,6 +1,29 @@
 "use client";
 
 import { KEY_HEADER, type ChatRequest, type ChatStreamEvent } from "./chat-protocol";
+import { SEARCH_KEY_HEADER, type SearchRequest, type SearchResponse } from "./search-protocol";
+
+/** /api/tools/search 호출 */
+export async function searchWeb(
+  body: SearchRequest,
+  apiKey: string,
+  signal: AbortSignal,
+): Promise<SearchResponse> {
+  const res = await fetch("/api/tools/search", {
+    method: "POST",
+    headers: { "content-type": "application/json", [SEARCH_KEY_HEADER]: apiKey },
+    body: JSON.stringify(body),
+    signal,
+  });
+  const data = (await res.json().catch(() => null)) as (SearchResponse & { error?: string }) | null;
+  if (!res.ok || !data) throw new Error(data?.error ?? `검색 서버 오류 (${res.status})`);
+  return data;
+}
+
+/** 답변에 [1] 같은 출처 번호나 URL이 있는지 */
+export function hasCitations(text: string): boolean {
+  return /\[\d+\]/.test(text) || /https?:\/\/\S+/.test(text);
+}
 
 /** /api/chat에 요청하고 NDJSON 이벤트를 하나씩 돌려줘요. */
 export async function* streamChat(

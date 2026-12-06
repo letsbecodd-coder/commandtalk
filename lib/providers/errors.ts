@@ -8,6 +8,7 @@ function redact(text: string): string {
   return text
     .replace(/sk-[A-Za-z0-9_\-*]{6,}/g, "[가림]")
     .replace(/AIza[A-Za-z0-9_\-]{10,}/g, "[가림]")
+    .replace(/tvly-[A-Za-z0-9_\-]{6,}/g, "[가림]")
     .replace(/(gh[pousr]_|github_pat_)[A-Za-z0-9_]{10,}/g, "[가림]")
     .slice(0, 300);
 }

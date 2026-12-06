@@ -1,4 +1,6 @@
-export type Provider = "anthropic" | "openai" | "gemini";
+import type { SearchSource } from "./search-protocol";
+
+export type Provider ="anthropic" | "openai" | "gemini";
 
 /** 모델 등급: 비용 설계의 기준 (light = 라우팅, standard = 일반 부대, heavy = 참모장·공병대) */
 export type ModelTier = "light" | "standard" | "heavy";
@@ -62,6 +64,10 @@ export interface ChatMessage {
     outputTokens: number;
     costUsd: number | null;
     stopped?: boolean;
+    /** 답변 근거로 쓴 웹 검색 결과 */
+    sources?: SearchSource[];
+    /** 출처가 필요한 부대인데 답변에 출처 표시가 없음 (참모장 반려 대상) */
+    sourcesMissing?: boolean;
   };
 }
 
