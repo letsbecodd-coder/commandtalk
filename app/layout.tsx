@@ -11,8 +11,8 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: "CommandTalk — AI 부대 지휘 본부",
-  description: "AI 부대를 톡방처럼 지휘하는 오픈소스 BYOK 지휘 본부",
+  title: "CommandTalk — 나만의 AI 회사",
+  description: "AI 팀들과 톡방처럼 일하는 오픈소스 BYOK 회사",
   applicationName: "CommandTalk",
   appleWebApp: { capable: true, title: "CommandTalk", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },

@@ -6,7 +6,7 @@ import { createCustomUnit, parseUnitProposal } from "@/lib/custom-units";
 import { TIER_LABEL } from "@/lib/models";
 import type { ChatMessage, Unit } from "@/lib/types";
 
-/** 참모장의 신규 부대 설계안 → 지휘관 승인 → 톡방 생성 */
+/** 기획실장의 신규 팀 설계안 → 대표님 승인 → 톡방 생성 */
 export default function UnitCreationCard({
   message,
   units,
@@ -30,7 +30,7 @@ export default function UnitCreationCard({
   return (
     <div className="ml-10 max-w-md rounded-lg border border-signal/40 bg-signal/5 p-3 text-xs">
       <p className="flex items-center gap-1.5 font-semibold text-signal">
-        <UserPlus className="h-4 w-4" /> 신규 부대 창설 승인 요청
+        <UserPlus className="h-4 w-4" /> 새 팀 신설 승인 요청
       </p>
 
       <div className="mt-2 flex items-center gap-2.5">
@@ -65,7 +65,7 @@ export default function UnitCreationCard({
       )}
       <details className="mt-2">
         <summary className="cursor-pointer select-none text-[11px] text-ink-faint hover:text-ink">
-          부대 지침(시스템 프롬프트) 보기
+          팀 지침(시스템 프롬프트) 보기
         </summary>
         <p className="mt-1 whitespace-pre-wrap rounded border border-line bg-void/60 p-2 text-[11px] leading-relaxed text-ink-dim">
           {proposal.systemPrompt}
@@ -82,7 +82,7 @@ export default function UnitCreationCard({
             {created.emoji} 톡방 열기
           </button>
         ) : (
-          <p className="mt-3 text-center text-ink-faint">해산된 부대예요.</p>
+          <p className="mt-3 text-center text-ink-faint">해체된 팀이에요.</p>
         )
       ) : state.status === "dismissed" ? (
         <p className="mt-3 text-center text-ink-faint">보류함</p>
@@ -100,7 +100,7 @@ export default function UnitCreationCard({
             onClick={() => onCreate(createCustomUnit(proposal, units))}
             className="flex-[2] rounded-md bg-signal py-1.5 font-semibold text-on-signal hover:brightness-110"
           >
-            창설 승인
+            신설 승인
           </button>
         </div>
       )}

@@ -1,6 +1,6 @@
 import type { ModelTier, Unit } from "./types";
 
-/** 참모장이 낸 신규 부대 설계안 */
+/** 기획실장이 낸 신규 팀 설계안 */
 export interface UnitProposal {
   emoji: string;
   name: string;
@@ -16,12 +16,12 @@ const TIERS = new Set<ModelTier>(["light", "standard", "heavy"]);
 const unitBlockRe = () => /```unit[ \t]*\r?\n([\s\S]*?)\r?\n```/;
 
 /**
- * 참모장 답변에서 ```unit 블록을 찾아요.
+ * 기획실장 답변에서 ```unit 블록을 찾아요.
  *
  * ```unit
  * emoji: 🍳
- * name: 요리-리뷰-평론관
- * callsign: 평론관
+ * name: 요리리뷰팀
+ * callsign: 요리리뷰팀
  * role: 요리·맛집 리뷰 작성
  * tier: standard
  * search: yes
@@ -42,10 +42,10 @@ export function parseUnitProposal(text: string): UnitProposal | null {
 
   const tier = field("tier") as ModelTier;
   return {
-    emoji: [...(field("emoji") || "🪖")].slice(0, 2).join(""),
+    emoji: [...(field("emoji") || "🏢")].slice(0, 2).join(""),
     name,
     callsign: (field("callsign") || name.split("-").pop() || name).slice(0, 12),
-    role: (field("role") || "신규 부대").slice(0, 60),
+    role: (field("role") || "신규 팀").slice(0, 60),
     tier: TIERS.has(tier) ? tier : "standard",
     search: /^(yes|true|y|예|네)$/i.test(field("search")),
     quickActions: field("actions")
@@ -59,7 +59,7 @@ export function parseUnitProposal(text: string): UnitProposal | null {
 
 /** 채팅 화면용: 설계안 블록은 카드로 보여주니 본문에서 빼요 */
 export function hideUnitBlock(text: string): string {
-  return text.replace(/```unit[ \t]*\r?\n[\s\S]*?(\r?\n```|$)/g, "🪖 신규 부대 설계안 ↓").trim();
+  return text.replace(/```unit[ \t]*\r?\n[\s\S]*?(\r?\n```|$)/g, "🏢 신규 팀 설계안 ↓").trim();
 }
 
 export function createCustomUnit(p: UnitProposal, existing: Unit[]): Unit {
@@ -71,7 +71,7 @@ export function createCustomUnit(p: UnitProposal, existing: Unit[]): Unit {
     name: p.name,
     callsign: p.callsign,
     role: p.role,
-    systemPrompt: `당신은 CommandTalk의 #${number} ${p.name}입니다. 지휘관을 돕는 AI 부대원입니다.\n${p.systemPrompt}`,
+    systemPrompt: `당신은 CommandTalk의 #${number} ${p.name}입니다. 대표님을 돕는 AI 팀원입니다.\n${p.systemPrompt}`,
     defaultTier: p.tier,
     tools: p.search ? ["search"] : [],
     quickActions: p.quickActions,
@@ -79,10 +79,10 @@ export function createCustomUnit(p: UnitProposal, existing: Unit[]): Unit {
   };
 }
 
-/** 참모장에게 넘길 현재 편제 (중복 부대를 만들지 않도록) */
+/** 기획실장에게 넘길 현재 조직도 (중복 팀을 만들지 않도록) */
 export function buildRosterContext(units: Unit[]): string {
   return [
-    "[현재 편제]",
-    ...units.map((u) => `#${u.number} ${u.emoji} ${u.name} — ${u.role}${u.custom ? " (창설 부대)" : ""}`),
+    "[현재 조직도]",
+    ...units.map((u) => `#${u.number} ${u.emoji} ${u.name} — ${u.role}${u.custom ? " (신설 팀)" : ""}`),
   ].join("\n");
 }

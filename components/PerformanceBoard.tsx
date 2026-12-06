@@ -170,7 +170,7 @@ export default function PerformanceBoard() {
         ) : (
           !draft && (
             <p className="mt-3 text-xs text-ink-faint">
-              올린 콘텐츠나 게임의 반응 숫자를 입력하면, 분석관이 잘된 것과 안된 것을 비교해 다음 제작 방향을 제안해요.
+              올린 콘텐츠나 게임의 반응 숫자를 입력하면, 성과분석팀이 잘된 것과 안된 것을 비교해 다음 제작 방향을 제안해요.
             </p>
           )
         )}

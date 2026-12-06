@@ -15,7 +15,7 @@ export type BoardStatus =
 
 const byNewest = (a: Operation, b: Operation) => b.createdAt - a.createdAt;
 
-/** 새로고침 등으로 끊긴 작전은 '중단'으로 정리해요 */
+/** 새로고침 등으로 끊긴 프로젝트는 '중단'으로 정리해요 */
 function loadLocal(): Operation[] {
   const ops = readJSON<Operation[]>(STORAGE_KEYS.operations, []);
   if (!Array.isArray(ops)) return [];
@@ -25,13 +25,13 @@ function loadLocal(): Operation[] {
           ...op,
           status: "stopped" as const,
           tasks: op.tasks.map((t) => (t.status === "working" || t.status === "pending" ? { ...t, status: "failed" as const } : t)),
-          log: [...op.log, { at: Date.now(), text: "⏹ 페이지를 떠나 작전이 중단됐어요" }],
+          log: [...op.log, { at: Date.now(), text: "⏹ 페이지를 떠나 프로젝트가 중단됐어요" }],
         }
       : op,
   );
 }
 
-/** 작전 보드 상태: 이 브라우저(localStorage) + 공유 보드(Supabase) */
+/** 프로젝트 보드 상태: 이 브라우저(localStorage) + 공유 보드(Supabase) */
 export function useOperations(settings: Settings, units: Unit[]) {
   const [local, setLocal] = useState<Operation[]>(loadLocal);
   const [remote, setRemote] = useState<Operation[]>([]);
@@ -49,7 +49,7 @@ export function useOperations(settings: Settings, units: Unit[]) {
     }
   }, [local]);
 
-  // 페이지를 닫으면 진행 중인 작전 중단
+  // 페이지를 닫으면 진행 중인 프로젝트 중단
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const fetchBoard = useCallback(

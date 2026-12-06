@@ -39,10 +39,10 @@ export function engagementRate(item: PerformanceItem): number | null {
   return (((m.likes ?? 0) + (m.comments ?? 0) + (m.shares ?? 0)) / m.views) * 100;
 }
 
-/** 분석관에게 넘길 성과 데이터 (최근 40건) */
+/** 성과분석팀에게 넘길 성과 데이터 (최근 40건) */
 export function buildPerformanceContext(items: PerformanceItem[]): string {
   if (!items.length) {
-    return "[성과 보드] 아직 입력된 데이터가 없어요. 지휘관에게 어떤 지표를 입력하면 좋을지 안내하세요.";
+    return "[성과 보드] 아직 입력된 데이터가 없어요. 대표님에게 어떤 지표를 입력하면 좋을지 안내하세요.";
   }
   const recent = [...items].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 40);
   const lines = recent.map((item) => {
@@ -55,5 +55,5 @@ export function buildPerformanceContext(items: PerformanceItem[]): string {
       metrics.join(", ") || "지표 없음"
     }${item.memo ? ` / 메모: ${item.memo}` : ""}`;
   });
-  return ["[성과 보드 — 지휘관이 직접 입력한 데이터]", ...lines].join("\n");
+  return ["[성과 보드 — 대표님이 직접 입력한 데이터]", ...lines].join("\n");
 }

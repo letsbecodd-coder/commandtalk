@@ -3,7 +3,7 @@
 import { FolderGit2, RefreshCw } from "lucide-react";
 import type { RepoProject } from "@/lib/repo-protocol";
 
-/** 공병대 방: 어떤 프로젝트를 이어서 작업할지 고르는 줄 */
+/** 개발팀 방: 어떤 프로젝트를 이어서 작업할지 고르는 줄 */
 export default function ProjectBar({
   repo,
   projects,

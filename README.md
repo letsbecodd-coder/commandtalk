@@ -1,17 +1,17 @@
-# 💬 CommandTalk — AI 부대 지휘 본부
+# 💬 CommandTalk — 나만의 AI 회사
 
-AI 부대(톡방)를 카카오톡처럼 지휘하는 오픈소스 **BYOK**(Bring Your Own Key) 웹앱이에요.
-목표 하나를 던지면 라우팅병이 부대를 배정하고, 부대들이 동시에 일한 뒤 참모장이 검토해서 종합 보고를 올려요.
+AI 팀(톡방)들과 카카오톡처럼 일하는 오픈소스 **BYOK**(Bring Your Own Key) 웹앱이에요.
+목표 하나를 던지면 비서실이 팀을 배정하고, 팀들이 동시에 일한 뒤 기획실장이 검토해서 종합 보고를 올려요.
 
-- 🎬 숏폼 제작소 · 🌐 상황실 · 🎖️ 참모장 · 💰 재무관 · 🕵️ 정찰대 · 🛠️ 공병대 · ⚡ 라우팅병 · 😈 감시관 · 📊 분석관
-- 🚩 **작전 보드**: 부대 배정 → 동시 수행 → 참모장 검토(피드백 최대 2회, 출처 없는 보고 자동 반려) → 종합 보고
-- 🪖 참모장에게 부탁하면 새 부대(봇·톡방) 창설 (승인 버튼 필요)
+- 🎬 숏폼 콘텐츠팀 · 📈 경제분석팀 · 👔 기획실장 · 💰 회계팀 · 🔎 리서치팀 · 💻 개발팀 · 📨 비서실 · 😈 리스크관리팀 · 📊 성과분석팀
+- 🗂️ **프로젝트 보드**: 팀 배정 → 동시 수행 → 기획실장 검토(피드백 최대 2회, 출처 없는 보고 자동 반려) → 종합 보고
+- 🏢 기획실장에게 부탁하면 새 팀(봇·톡방) 신설 (승인 버튼 필요)
 - 🍡 말랑 테마 5종, 모바일 우선, 홈 화면에 설치 가능 (PWA)
 
 ## 🔐 키와 데이터는 어디에?
 
 - API 키는 **내 브라우저(localStorage)에만** 저장돼요. 요청할 때만 서버를 거쳐 각 AI 제공자로 전달되고, 서버에 저장하거나 로그로 남기지 않아요.
-- 대화 기록·작전 기록도 브라우저에 저장돼요. 공유 보드를 켜면 **내 Supabase**에 브라우저가 직접 저장해요.
+- 대화 기록·프로젝트 기록도 브라우저에 저장돼요. 공유 보드를 켜면 **내 Supabase**에 브라우저가 직접 저장해요.
 - GitHub PR은 승인 버튼을 눌러야만 만들어져요.
 - 공용 기기에서는 쓰지 마세요 (같은 브라우저의 스크립트는 localStorage를 읽을 수 있어요).
 
@@ -23,7 +23,7 @@ AI 부대(톡방)를 카카오톡처럼 지휘하는 오픈소스 **BYOK**(Bring
 | OpenAI | platform.openai.com → API keys | GPT 모델 (선택) |
 | Gemini | aistudio.google.com → Get API key | Gemini 모델 (선택) |
 | Tavily | app.tavily.com | 웹 검색 (월 1,000회 무료) |
-| GitHub | github.com/settings/personal-access-tokens/new | 공병대 PR (Contents·Pull requests 읽기/쓰기) |
+| GitHub | github.com/settings/personal-access-tokens/new | 개발팀 PR (Contents·Pull requests 읽기/쓰기) |
 
 ## 로컬 실행
 
@@ -42,12 +42,12 @@ npm run dev
 
 > 서버 함수 시간: 채팅은 최대 300초(Vercel 무료 플랜 상한)로 설정돼 있어요.
 
-## 공유 작전 보드 (선택, Supabase)
+## 공유 프로젝트 보드 (선택, Supabase)
 
-여러 기기에서 같은 작전 기록을 보고 싶을 때만 설정해요.
+여러 기기에서 같은 프로젝트 기록을 보고 싶을 때만 설정해요.
 
 1. [supabase.com](https://supabase.com)에서 무료 프로젝트 생성
-2. 앱 설정 → 작전 보드 → 공유 보드 → **보드 비밀키 새로 만들기** → **설치 SQL 복사**
+2. 앱 설정 → 프로젝트 보드 → 공유 보드 → **보드 비밀키 새로 만들기** → **설치 SQL 복사**
 3. Supabase **SQL Editor**에 붙여 넣고 Run
 4. Project Settings → API Keys의 **Project URL**과 **Publishable key**를 앱 설정에 입력
 5. 다른 기기에도 같은 주소·키·비밀키 입력

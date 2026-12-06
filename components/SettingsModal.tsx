@@ -22,8 +22,8 @@ const KEY_FIELDS: { key: keyof ApiKeys; label: string; hint: string }[] = [
   { key: "anthropic", label: "ANTHROPIC_API_KEY", hint: "Claude 모델" },
   { key: "openai", label: "OPENAI_API_KEY", hint: "GPT 모델" },
   { key: "gemini", label: "GEMINI_API_KEY", hint: "Gemini 모델" },
-  { key: "github", label: "GITHUB_TOKEN", hint: "공병대 PR 생성 (4단계)" },
-  { key: "search", label: "검색 API 키", hint: "정찰대 웹검색 (3단계)" },
+  { key: "github", label: "GITHUB_TOKEN", hint: "개발팀 PR 생성 (4단계)" },
+  { key: "search", label: "검색 API 키", hint: "리서치팀 웹검색 (3단계)" },
 ];
 
 const PROVIDERS: Provider[] = ["anthropic", "openai", "gemini"];
@@ -39,7 +39,7 @@ export default function SettingsModal({
 }: {
   settings: Settings;
   units: Unit[];
-  /** 창설 부대 해산 (대화 기록도 함께 삭제) */
+  /** 신설 팀 해체 (대화 기록도 함께 삭제) */
   onDissolve: (unitId: string) => void;
   onSave: (next: Settings) => void;
   onClose: () => void;
@@ -72,7 +72,7 @@ export default function SettingsModal({
 
   return (
     <Modal
-      title="지휘 본부 설정"
+      title="회사 설정"
       onClose={onClose}
       footer={
         <div className="flex items-center justify-end gap-2">
@@ -200,7 +200,7 @@ export default function SettingsModal({
       <label className="mt-3 block">
         <span className="flex items-baseline justify-between">
           <span className="font-mono text-xs text-ink">GitHub 저장소</span>
-          <span className="text-[11px] text-ink-faint">공병대 PR 대상 · 테스트용 권장</span>
+          <span className="text-[11px] text-ink-faint">개발팀 PR 대상 · 테스트용 권장</span>
         </span>
         <input
           value={draft.githubRepo}
@@ -214,11 +214,11 @@ export default function SettingsModal({
 
       <section className="mt-6">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
-          <Cloud className="h-4 w-4 text-signal" /> 작전 보드
+          <Cloud className="h-4 w-4 text-signal" /> 프로젝트 보드
         </h3>
         <label className="mt-3 block">
           <span className="flex items-baseline justify-between">
-            <span className="text-xs text-ink">작전 1건당 API 호출 상한</span>
+            <span className="text-xs text-ink">프로젝트 1건당 API 호출 상한</span>
             <span className="text-[11px] text-ink-faint">모델 + 검색 호출 합계</span>
           </span>
           <input
@@ -239,7 +239,7 @@ export default function SettingsModal({
 
         <details className="mt-3 rounded-2xl bg-void/50 px-3 py-2" open={Boolean(draft.board.url)}>
           <summary className="cursor-pointer select-none text-xs font-bold text-ink-dim">
-            ☁️ 공유 보드 (Supabase) — 휴대폰·PC에서 같은 작전 기록 보기
+            ☁️ 공유 보드 (Supabase) — 휴대폰·PC에서 같은 프로젝트 기록 보기
           </summary>
           <ol className="mt-2 list-decimal space-y-1 pl-4 text-[11px] leading-relaxed text-ink-faint">
             <li>supabase.com에서 무료 프로젝트를 만들어요.</li>
@@ -324,7 +324,7 @@ export default function SettingsModal({
       <section className="mt-6">
         <div className="flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <Cpu className="h-4 w-4 text-signal" /> 부대별 모델
+            <Cpu className="h-4 w-4 text-signal" /> 팀별 모델
           </h3>
           <button
             type="button"
@@ -342,8 +342,8 @@ export default function SettingsModal({
           </button>
         </div>
         <p className="mt-1 text-xs text-ink-faint">
-          라우팅병은 경량, 참모장·공병대는 고성능, 나머지는 표준 모델이 기본이에요. 참모장이 창설한
-          부대는 오른쪽 버튼으로 해산할 수 있어요.
+          비서실은 경량, 기획실장·개발팀은 고성능, 나머지는 표준 모델이 기본이에요. 기획실장이 신설한
+          팀은 오른쪽 버튼으로 해체할 수 있어요.
         </p>
 
         <ul className="mt-3 divide-y divide-line rounded-lg border border-line">
@@ -385,13 +385,13 @@ export default function SettingsModal({
                     <button
                       type="button"
                       onClick={() => {
-                        if (window.confirm(`${unit.emoji} ${unit.name}를 해산할까요? 대화 기록도 함께 삭제돼요.`)) {
+                        if (window.confirm(`${unit.emoji} ${unit.name}을(를) 해체할까요? 대화 기록도 함께 삭제돼요.`)) {
                           onDissolve(unit.id);
                         }
                       }}
                       className="shrink-0 rounded-md p-1.5 text-ink-faint hover:text-alert"
-                      aria-label={`${unit.name} 해산`}
-                      title="부대 해산"
+                      aria-label={`${unit.name} 해체`}
+                      title="팀 해체"
                     >
                       <UserMinus className="h-4 w-4" />
                     </button>

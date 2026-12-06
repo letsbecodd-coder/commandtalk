@@ -35,7 +35,7 @@ interface RunDeps {
 const message = (err: unknown) => (err instanceof Error ? err.message : "알 수 없는 오류");
 
 /**
- * 작전 한 건을 끝까지 수행해요. 모든 호출은 브라우저에서 /api/chat·/api/tools/search로 가요
+ * 프로젝트 한 건을 끝까지 수행해요. 모든 호출은 브라우저에서 /api/chat·/api/tools/search로 가요
  * (API 키는 지금처럼 요청 헤더로만 전달되고 서버에 남지 않아요).
  */
 export async function runOperation(initial: Operation, deps: RunDeps): Promise<Operation> {
@@ -101,7 +101,7 @@ export async function runOperation(initial: Operation, deps: RunDeps): Promise<O
     return out;
   }
 
-  /** 부대 하나의 임무 수행 (previous가 있으면 피드백 반영 재작성) */
+  /** 팀 하나의 임무 수행 (previous가 있으면 피드백 반영 재작성) */
   async function execute(task: OpTask, previous?: OpAttempt) {
     const unit = unitOf(task.unitId);
     const attempt: OpAttempt = { round: previous ? previous.round + 1 : 0, report: "" };
@@ -109,7 +109,7 @@ export async function runOperation(initial: Operation, deps: RunDeps): Promise<O
     task.status = "working";
     emit(true);
     try {
-      if (!unit) throw new Error("해산된 부대예요.");
+      if (!unit) throw new Error("해체된 팀이에요.");
       let searchContext: string | undefined;
       if (canSearch(unit)) {
         take();
@@ -144,7 +144,7 @@ export async function runOperation(initial: Operation, deps: RunDeps): Promise<O
     emit(true);
   }
 
-  /** 여러 부대를 동시에. 중단·상한 오류는 모두 끝난 뒤 다시 던져요 */
+  /** 여러 팀을 동시에. 중단·상한 오류는 모두 끝난 뒤 다시 던져요 */
   async function executeAll(jobs: [OpTask, OpAttempt?][]) {
     const results = await Promise.allSettled(jobs.map(([t, prev]) => execute(t, prev)));
     const fatal = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
@@ -154,16 +154,16 @@ export async function runOperation(initial: Operation, deps: RunDeps): Promise<O
   try {
     const router = unitOf("router");
     const chief = unitOf("chief");
-    if (!router || !chief) throw new Error("라우팅병과 참모장이 편제에 있어야 해요.");
+    if (!router || !chief) throw new Error("비서실과 기획실장이 조직도에 있어야 해요.");
 
-    // 1) 라우팅병: 부대 배정
+    // 1) 비서실: 팀 배정
     op.status = "planning";
-    log("⚡ 라우팅병이 목표를 분석하고 부대를 배정하는 중");
+    log("📨 비서실이 목표를 분석하고 팀을 배정하는 중");
     emit(true);
     const deployable = units.filter(isDeployable);
     const planText = await callModel(router, planPrompt(op.objective, deployable), undefined);
     const plan = parsePlan(planText, deployable.map((u) => u.id));
-    if (!plan) throw new Error("라우팅병이 부대를 배정하지 못했어요. 목표를 조금 더 구체적으로 적어 주세요.");
+    if (!plan) throw new Error("비서실이 팀을 배정하지 못했어요. 목표를 조금 더 구체적으로 적어 주세요.");
     if (plan.title) op.title = plan.title;
 
     // 검토 1회 + 종합 보고 1회는 남겨 두고 배정해요
@@ -171,7 +171,7 @@ export async function runOperation(initial: Operation, deps: RunDeps): Promise<O
     for (const a of plan.assignments) {
       const unit = unitOf(a.unitId)!;
       if (callsFor(unit) > budget) {
-        log(`✂️ 호출 상한 때문에 ${unit.callsign}은 이번 작전에서 빠져요`);
+        log(`✂️ 호출 상한 때문에 ${unit.callsign}은(는) 이번 프로젝트에서 빠져요`);
         continue;
       }
       budget -= callsFor(unit);
@@ -184,16 +184,16 @@ export async function runOperation(initial: Operation, deps: RunDeps): Promise<O
         attempts: [],
       });
     }
-    if (!op.tasks.length) throw new Error("호출 상한이 너무 낮아 출동할 부대가 없어요. 설정에서 상한을 올려 주세요.");
-    log(`📋 ${op.tasks.map((t) => `${t.emoji} ${t.unitLabel}`).join(", ")} 출동`);
+    if (!op.tasks.length) throw new Error("호출 상한이 너무 낮아 투입할 팀이 없어요. 설정에서 상한을 올려 주세요.");
+    log(`📋 ${op.tasks.map((t) => `${t.emoji} ${t.unitLabel}`).join(", ")} 투입`);
     op.status = "running";
     checkpoint();
 
-    // 2) 부대 동시 수행
+    // 2) 팀 동시 수행
     await executeAll(op.tasks.map((t) => [t]));
     checkpoint();
 
-    // 3) 참모장 검토 ↔ 재작성 (피드백 최대 2회)
+    // 3) 기획실장 검토 ↔ 재작성 (피드백 최대 2회)
     while (op.reviewRounds < OP_LIMITS.maxFeedbackRounds) {
       const candidates = op.tasks.filter((t) => t.status === "reported");
       if (!candidates.length) break;
@@ -202,7 +202,7 @@ export async function runOperation(initial: Operation, deps: RunDeps): Promise<O
         break;
       }
       op.status = "reviewing";
-      log(`🎖️ 참모장 ${op.reviewRounds + 1}차 검토`);
+      log(`👔 기획실장 ${op.reviewRounds + 1}차 검토`);
       emit(true);
       const requiresSources = new Set(op.tasks.filter((t) => unitOf(t.unitId)?.requiresSources).map((t) => t.unitId));
       const review = reviewPrompt(op, candidates, requiresSources);
@@ -214,7 +214,7 @@ export async function runOperation(initial: Operation, deps: RunDeps): Promise<O
       for (const t of candidates) {
         const last = t.attempts[t.attempts.length - 1];
         let v = verdicts[t.unitId] ?? { verdict: "approve" as const };
-        // 운영 규칙: 출처 없는 보고는 참모장 판단과 관계없이 반려
+        // 운영 규칙: 출처 없는 보고는 기획실장 판단과 관계없이 반려
         if (last.sourcesMissing && v.verdict !== "reject") {
           v = { verdict: "reject", feedback: "출처 표시가 없어요. 사실 주장마다 [번호] 출처를 붙이세요." };
         }
@@ -223,11 +223,11 @@ export async function runOperation(initial: Operation, deps: RunDeps): Promise<O
         t.status = v.verdict === "approve" ? "approved" : "rejected";
         if (t.status === "rejected") rejected.push(t);
       }
-      log(`🎖️ ${op.reviewRounds}차 판정: 승인 ${candidates.length - rejected.length} · 반려 ${rejected.length}`);
+      log(`👔 ${op.reviewRounds}차 판정: 승인 ${candidates.length - rejected.length} · 반려 ${rejected.length}`);
       checkpoint();
       if (!rejected.length) break;
 
-      // 재작성: 출처가 필요한데 검색할 수 없는 부대는 고칠 수 없으니 제외
+      // 재작성: 출처가 필요한데 검색할 수 없는 팀은 고칠 수 없으니 제외
       const fixable = rejected.filter((t) => {
         const u = unitOf(t.unitId);
         const last = t.attempts[t.attempts.length - 1];
@@ -252,12 +252,12 @@ export async function runOperation(initial: Operation, deps: RunDeps): Promise<O
       checkpoint();
     }
 
-    // 4) 참모장 종합 보고
+    // 4) 기획실장 종합 보고
     if (!op.tasks.some((t) => t.status === "approved" || t.status === "reported" || t.status === "rejected")) {
-      throw new Error("모든 부대가 임무에 실패했어요. 위 기록에서 원인을 확인해 주세요.");
+      throw new Error("모든 팀이 임무에 실패했어요. 위 기록에서 원인을 확인해 주세요.");
     }
     op.status = "reporting";
-    log("🎖️ 참모장이 종합 보고를 작성하는 중");
+    log("👔 기획실장이 종합 보고를 작성하는 중");
     emit(true);
     const finance = op.tasks.some((t) => unitOf(t.unitId)?.financeDisclaimer);
     const final = finalPrompt(op, finance);
@@ -271,7 +271,7 @@ export async function runOperation(initial: Operation, deps: RunDeps): Promise<O
   } catch (err) {
     if (signal.aborted) {
       op.status = "stopped";
-      log("⏹ 지휘관이 작전을 중단했어요");
+      log("⏹ 대표님이 프로젝트를 중단했어요");
     } else if (err instanceof BudgetError) {
       op.status = "failed";
       op.error = `API 호출 상한(${op.callLimit}회)에 도달했어요.`;

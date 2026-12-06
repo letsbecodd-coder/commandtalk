@@ -27,7 +27,7 @@ function parseBody(raw: unknown): ChatRequest | string {
   if (!raw || typeof raw !== "object") return "요청 형식이 올바르지 않아요.";
   const body = raw as Partial<ChatRequest>;
   if (typeof body.unitId !== "string" || typeof body.modelId !== "string") {
-    return "부대 또는 모델이 지정되지 않았어요.";
+    return "팀 또는 모델이 지정되지 않았어요.";
   }
   if (!Array.isArray(body.messages) || body.messages.length === 0) {
     return "보낼 메시지가 없어요.";
@@ -46,7 +46,7 @@ function parseBody(raw: unknown): ChatRequest | string {
   // 대화는 반드시 사용자 메시지로 시작해야 해요
   while (messages.length && messages[0].role !== "user") messages.shift();
   if (!messages.length || messages[messages.length - 1].role !== "user") {
-    return "마지막 메시지는 지휘관의 명령이어야 해요.";
+    return "마지막 메시지는 대표님의 명령이어야 해요.";
   }
 
   return {
@@ -83,14 +83,14 @@ export async function POST(request: Request) {
   const body = parseBody(raw);
   if (typeof body === "string") return badRequest(body);
 
-  // 기본 부대는 서버 설정의 프롬프트를, 참모장이 창설한 부대는 브라우저가 보낸 프롬프트를 써요
+  // 기본 팀은 서버 설정의 프롬프트를, 기획실장이 신설한 팀은 브라우저가 보낸 프롬프트를 써요
   const builtIn = UNITS.find((u) => u.id === body.unitId);
   const unit = builtIn
     ? { systemPrompt: builtIn.systemPrompt, tier: builtIn.defaultTier }
     : body.unitId.startsWith("custom-") && body.customUnit
       ? body.customUnit
       : null;
-  if (!unit) return badRequest("존재하지 않는 부대예요.");
+  if (!unit) return badRequest("존재하지 않는 팀이에요.");
   const model = getModel(body.modelId);
   if (!model) return badRequest("지원하지 않는 모델이에요.");
   if (!apiKey) return badRequest("API 키가 없어요. 설정에서 키를 입력하세요.", 401);

@@ -4,7 +4,7 @@ import type { Operation } from "./operations";
 import type { BoardSettings } from "./types";
 
 /**
- * 공유 작전 보드 — 브라우저가 지휘관의 Supabase에 직접 연결해요 (우리 서버는 거치지 않아요).
+ * 공유 프로젝트 보드 — 브라우저가 대표님의 Supabase에 직접 연결해요 (우리 서버는 거치지 않아요).
  * 테이블은 anon에게 닫혀 있고, 보드 비밀키를 확인하는 RPC 함수로만 읽고 써요.
  */
 
@@ -42,7 +42,7 @@ export function isValidBoardSecret(secret: string): boolean {
  */
 export function buildInstallSql(secret: string): string {
   if (!isValidBoardSecret(secret)) throw new Error("비밀키 형식이 올바르지 않아요.");
-  return `-- CommandTalk 공유 작전 보드 설치 (여러 번 실행해도 안전해요)
+  return `-- CommandTalk 공유 프로젝트 보드 설치 (여러 번 실행해도 안전해요)
 create table if not exists public.ct_operations (
   id text primary key,
   created_at timestamptz not null default now(),

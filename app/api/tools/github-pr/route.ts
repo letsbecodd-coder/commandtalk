@@ -19,7 +19,7 @@ import {
 
 export const maxDuration = 60;
 
-const PR_FOOTER = "\n\n---\n🛠️ CommandTalk 공병대가 작성하고 지휘관이 승인해 생성한 PR입니다.";
+const PR_FOOTER = "\n\n---\n💻 CommandTalk 개발팀이 작성하고 대표님이 승인해 생성한 PR입니다.";
 
 export async function POST(request: Request) {
   // 앱 잠금: proxy에 더해 여기서도 한 번 더 확인

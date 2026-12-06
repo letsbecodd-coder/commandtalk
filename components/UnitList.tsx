@@ -15,7 +15,7 @@ interface Props {
   settings: Settings;
   onSelect: (id: string) => void;
   onOpenSettings: () => void;
-  /** 진행 중인 작전 수 (작전 보드 배지) */
+  /** 진행 중인 프로젝트 수 (프로젝트 보드 배지) */
   runningOps: number;
   theme: ThemeId;
   onThemeChange: (id: ThemeId) => void;
@@ -45,7 +45,7 @@ export default function UnitList({
           </span>
           <div>
             <h1 className="text-lg font-extrabold tracking-tight">CommandTalk</h1>
-            <p className="text-[11px] text-ink-faint">말랑한 AI 부대 지휘 본부</p>
+            <p className="text-[11px] text-ink-faint">말랑한 나만의 AI 회사</p>
           </div>
         </div>
         <div className="flex items-center gap-1">
@@ -73,7 +73,7 @@ export default function UnitList({
       </header>
 
       <div className="flex items-center gap-1.5 px-4 pb-2 pt-1 text-[11px] font-semibold">
-        <span className="rounded-full bg-panel-2 px-2.5 py-1 text-ink-dim">부대 {units.length}</span>
+        <span className="rounded-full bg-panel-2 px-2.5 py-1 text-ink-dim">팀 {units.length}</span>
         <span
           className={`rounded-full px-2.5 py-1 ${
             keyCount ? "bg-signal/15 text-signal" : "bg-amber/15 text-amber"
@@ -93,16 +93,16 @@ export default function UnitList({
             }`}
           >
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[1.1rem] bg-signal/15 text-2xl shadow-soft">
-              🚩
+              🗂️
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5 text-sm font-bold">
-                작전 보드
+                프로젝트 보드
                 {runningOps > 0 && (
                   <span className="animate-pulse rounded-full bg-signal px-1.5 py-0.5 text-[10px] text-on-signal">수행 중</span>
                 )}
               </span>
-              <span className="mt-0.5 block truncate text-xs text-ink-dim">목표 하나로 여러 부대 동시 출동 → 참모장 종합 보고</span>
+              <span className="mt-0.5 block truncate text-xs text-ink-dim">목표 하나로 여러 팀 동시 투입 → 기획실장 종합 보고</span>
             </span>
           </button>
         </li>
@@ -133,7 +133,7 @@ export default function UnitList({
                       {unit.name}
                       {unit.custom && (
                         <span className="ml-1.5 rounded-full bg-amber/15 px-1.5 py-0.5 text-[10px] text-amber">
-                          창설
+                          신설
                         </span>
                       )}
                     </span>

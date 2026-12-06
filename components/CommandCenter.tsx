@@ -25,7 +25,7 @@ export default function CommandCenter() {
     STORAGE_KEYS.histories,
     {},
   );
-  // 참모장이 창설한 부대 (이 브라우저에 저장)
+  // 기획실장이 신설한 팀 (이 브라우저에 저장)
   const [customUnits, setCustomUnits] = usePersistentState<Unit[]>(STORAGE_KEYS.customUnits, []);
   const [storedTheme, setTheme] = usePersistentState<ThemeId>(STORAGE_KEYS.theme, DEFAULT_THEME);
   const theme = isThemeId(storedTheme) ? storedTheme : DEFAULT_THEME;
@@ -38,7 +38,7 @@ export default function CommandCenter() {
   const ops = useOperations(settings, units);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
-  // 모바일 채팅 화면에서 ☰로 여는 부대 목록 드로어
+  // 모바일 채팅 화면에서 ☰로 여는 팀 목록 드로어
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
@@ -137,7 +137,7 @@ export default function CommandCenter() {
             className={`fixed inset-y-0 left-0 z-40 flex w-[85vw] max-w-sm flex-col overflow-hidden rounded-r-3xl border-r border-line shadow-puffy transition-transform duration-300 ease-[cubic-bezier(0.34,1.3,0.64,1)] md:rounded-none md:static md:z-auto md:w-80 md:max-w-none md:translate-x-0 md:shadow-none md:transition-none lg:w-96 ${
               drawerOpen ? "translate-x-0" : "-translate-x-full"
             }`}
-            aria-label="부대 목록"
+            aria-label="팀 목록"
           >
             {list}
           </aside>
@@ -206,7 +206,7 @@ function EmptyState() {
       <span className="flex h-20 w-20 animate-bounce items-center justify-center rounded-[2rem] bg-panel text-4xl shadow-puffy [animation-duration:2.4s]">
         💬
       </span>
-      <p className="mt-2 text-base font-bold">어느 부대랑 이야기할까요?</p>
+      <p className="mt-2 text-base font-bold">어느 팀이랑 이야기할까요?</p>
       <p className="text-sm text-ink-dim">왼쪽에서 톡방을 골라 주세요.</p>
     </div>
   );

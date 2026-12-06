@@ -41,7 +41,7 @@ export function projectOf(path: string): string | null {
   return null;
 }
 
-/** 공병대에게 넘길 작업 대상 맥락 */
+/** 개발팀에게 넘길 작업 대상 맥락 */
 export function buildProjectContext(project: RepoProject, read: RepoReadResponse): string {
   const lines = [
     `[작업 대상 프로젝트] ${project.path}`,

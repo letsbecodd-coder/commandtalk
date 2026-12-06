@@ -3,9 +3,9 @@ import { THEMES } from "@/lib/theme";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "CommandTalk — AI 부대 지휘 본부",
+    name: "CommandTalk — 나만의 AI 회사",
     short_name: "CommandTalk",
-    description: "AI 부대를 톡방처럼 지휘하는 오픈소스 BYOK 지휘 본부",
+    description: "AI 팀들과 톡방처럼 일하는 오픈소스 BYOK 회사",
     lang: "ko",
     start_url: "/",
     scope: "/",
@@ -19,8 +19,8 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "작전 보드", short_name: "작전", url: "/?view=ops", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
-      { name: "참모장", url: "/?unit=chief", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "프로젝트 보드", short_name: "프로젝트", url: "/?view=ops", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "기획실장", url: "/?unit=chief", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],
   };
 }

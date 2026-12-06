@@ -1,4 +1,4 @@
-/** 공병대 답변에서 뽑아낸 PR 제안 */
+/** 개발팀 답변에서 뽑아낸 PR 제안 */
 export interface PrProposal {
   title: string;
   branch: string;
@@ -60,7 +60,7 @@ export function pathProblem(path: string): string | null {
 }
 
 /**
- * 공병대 답변에서 ```pr 블록과 ```file:경로 블록을 찾아요.
+ * 개발팀 답변에서 ```pr 블록과 ```file:경로 블록을 찾아요.
  * 형식이 없거나 파일이 하나도 없으면 null.
  */
 export function parsePrProposal(text: string): PrProposal | null {

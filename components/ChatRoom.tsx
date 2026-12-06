@@ -26,11 +26,11 @@ function systemMessage(content: string): ChatMessage {
 
 interface Props {
   unit: Unit;
-  /** 전체 편제 (기본 + 창설 부대) */
+  /** 전체 조직도 (기본 + 신설 팀) */
   units: Unit[];
   messages: ChatMessage[];
   settings: Settings;
-  /** 모바일: 부대 목록 드로어 열기 */
+  /** 모바일: 팀 목록 드로어 열기 */
   onOpenDrawer: () => void;
   onSend: (message: ChatMessage) => void;
   onUpdate: (messageId: string, patch: (m: ChatMessage) => ChatMessage) => void;
@@ -63,7 +63,7 @@ export default function ChatRoom({
   const canSearch = unit.tools.includes("search");
   const [searchOn, setSearchOn] = useState(canSearch);
 
-  // 공병대: 저장소의 프로젝트 목록과 작업 대상
+  // 개발팀: 저장소의 프로젝트 목록과 작업 대상
   const canGithub = unit.tools.includes("github");
   const repo = settings.githubRepo;
   const ghToken = settings.keys.github;
@@ -135,7 +135,7 @@ export default function ChatRoom({
       .slice(-LIMITS.historyMessages)
       .map((m) => ({
         role: m.role as "user" | "assistant",
-        // 공병대의 지난 코드 본문은 빼요 (현재 코드는 저장소에서 따로 읽어요)
+        // 개발팀의 지난 코드 본문은 빼요 (현재 코드는 저장소에서 따로 읽어요)
         content: canGithub && m.role === "assistant" ? toHistoryText(m.content) : m.content,
       }));
 
@@ -143,7 +143,7 @@ export default function ChatRoom({
     abortRef.current = controller;
     const startedAt = Date.now();
 
-    // 1) 검색 부대: 먼저 웹을 검색해서 근거 자료를 모아요
+    // 1) 검색 팀: 먼저 웹을 검색해서 근거 자료를 모아요
     let sources: SearchSource[] | undefined;
     let searchContext: string | undefined;
     if (canSearch && searchOn) {
@@ -172,7 +172,7 @@ export default function ChatRoom({
       }
     }
 
-    // 1-b) 공병대: 작업 대상 프로젝트의 현재 코드를 저장소에서 읽어요
+    // 1-b) 개발팀: 작업 대상 프로젝트의 현재 코드를 저장소에서 읽어요
     let projectContext: string | undefined;
     let prTarget: { branch: string; number: number } | undefined;
     const project = projects.find((p) => p.path === selectedProject);
@@ -211,7 +211,7 @@ export default function ChatRoom({
           modelId: model.id,
           messages: history,
           context,
-          // 창설 부대는 서버에 설정이 없으니 지침을 함께 보내요
+          // 신설 팀은 서버에 설정이 없으니 지침을 함께 보내요
           ...(unit.custom ? { customUnit: { systemPrompt: unit.systemPrompt, tier: unit.defaultTier } } : {}),
         },
         apiKey,
@@ -238,10 +238,10 @@ export default function ChatRoom({
     const sourceMeta = {
       sources,
       sourcesMissing: unit.requiresSources && !stopped ? !hasCitations(reply) : undefined,
-      // 공병대가 PR 형식으로 답하면 승인 대기 카드를 띄워요
+      // 개발팀이 PR 형식으로 답하면 승인 대기 카드를 띄워요
       pr: canGithub && !stopped && parsePrProposal(reply) ? ({ status: "pending" } as const) : undefined,
       prTarget: canGithub && !stopped && parsePrProposal(reply) ? prTarget : undefined,
-      // 참모장이 부대 설계안을 내면 창설 승인 카드를 띄워요
+      // 기획실장이 팀 설계안을 내면 신설 승인 카드를 띄워요
       unitProposal:
         unit.id === "chief" && !stopped && parseUnitProposal(reply) ? ({ status: "pending" } as const) : undefined,
     };
@@ -281,7 +281,7 @@ export default function ChatRoom({
           type="button"
           onClick={onOpenDrawer}
           className="-ml-1 rounded-full p-2 text-ink-dim hover:bg-panel-2 hover:text-ink md:hidden"
-          aria-label="부대 목록 열기"
+          aria-label="팀 목록 열기"
         >
           <Menu className="h-5 w-5" />
         </button>
@@ -339,7 +339,7 @@ export default function ChatRoom({
         <div className="mx-auto flex max-w-3xl flex-col gap-3 px-3 py-4 md:px-6">
           {unit.financeDisclaimer && (
             <p className="self-center rounded-full bg-amber/15 px-3.5 py-1.5 text-[11px] font-semibold text-amber">
-              투자·자산 관련 답변은 참고용이에요. 최종 결정은 지휘관이 합니다.
+              투자·자산 관련 답변은 참고용이에요. 최종 결정은 대표님이 합니다.
             </p>
           )}
           {messages.length === 0 && !streaming ? (
@@ -410,7 +410,7 @@ export default function ChatRoom({
       </div>
 
       <ChatInput
-        placeholder={`${unit.callsign}에 명령 하달…`}
+        placeholder={`${unit.callsign}에 메시지 보내기…`}
         onSend={handleSend}
         busy={streaming !== null}
         onStop={() => abortRef.current?.abort()}

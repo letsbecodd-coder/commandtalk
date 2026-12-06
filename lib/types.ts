@@ -2,7 +2,7 @@ import type { SearchSource } from "./search-protocol";
 
 export type Provider = "anthropic" | "openai" | "gemini";
 
-/** 모델 등급: 비용 설계의 기준 (light = 라우팅, standard = 일반 부대, heavy = 참모장·공병대) */
+/** 모델 등급: 비용 설계의 기준 (light = 라우팅, standard = 일반 팀, heavy = 기획실장·개발팀) */
 export type ModelTier = "light" | "standard" | "heavy";
 
 export type UnitTool = "search" | "github";
@@ -11,9 +11,9 @@ export interface Unit {
   id: string;
   number: number;
   emoji: string;
-  /** 방 이름 (예: 숏폼·콘텐츠-제작소) */
+  /** 방 이름 (예: 콘텐츠팀) */
   name: string;
-  /** 짧은 직함 (예: 제작소) */
+  /** 짧은 직함 (예: 콘텐츠팀) */
   callsign: string;
   /** 목록에 보이는 한 줄 설명 */
   role: string;
@@ -21,15 +21,15 @@ export interface Unit {
   systemPrompt: string;
   defaultTier: ModelTier;
   tools: UnitTool[];
-  /** 보고에 출처 필수 (없으면 참모장이 반려) */
+  /** 보고에 출처 필수 (없으면 기획실장이 반려) */
   requiresSources?: boolean;
   /** 투자·자산 관련: "참고용" 표시 */
   financeDisclaimer?: boolean;
   /** 방 상단에 띄울 특수 패널 */
   panel?: "assets" | "performance";
-  /** 입력창 위 원클릭 작전 명령 */
+  /** 입력창 위 원클릭 프로젝트 명령 */
   quickActions?: string[];
-  /** 참모장이 창설한 부대 (이 브라우저에 저장, 해산 가능) */
+  /** 기획실장이 신설한 팀 (이 브라우저에 저장, 해체 가능) */
   custom?: boolean;
 }
 
@@ -52,13 +52,13 @@ export interface ApiKeys {
 
 export interface Settings {
   keys: ApiKeys;
-  /** 부대 id → 모델 id. 없으면 부대 기본 등급의 기본 모델 사용 */
+  /** 팀 id → 모델 id. 없으면 팀 기본 등급의 기본 모델 사용 */
   unitModels: Record<string, string>;
-  /** 공병대가 PR을 올릴 저장소 (owner/repo). 테스트용 저장소를 권장 */
+  /** 개발팀이 PR을 올릴 저장소 (owner/repo). 테스트용 저장소를 권장 */
   githubRepo: string;
-  /** 공유 작전 보드 (Supabase). 비어 있으면 이 브라우저에만 저장 */
+  /** 공유 프로젝트 보드 (Supabase). 비어 있으면 이 브라우저에만 저장 */
   board: BoardSettings;
-  /** 작전 1건당 API 호출 상한 (모델 + 검색) */
+  /** 프로젝트 1건당 API 호출 상한 (모델 + 검색) */
   opCallLimit: number;
 }
 
@@ -85,13 +85,13 @@ export interface ChatMessage {
     stopped?: boolean;
     /** 답변 근거로 쓴 웹 검색 결과 */
     sources?: SearchSource[];
-    /** 출처가 필요한 부대인데 답변에 출처 표시가 없음 (참모장 반려 대상) */
+    /** 출처가 필요한 팀인데 답변에 출처 표시가 없음 (기획실장 반려 대상) */
     sourcesMissing?: boolean;
-    /** 공병대 PR 제안의 승인 상태 */
+    /** 개발팀 PR 제안의 승인 상태 */
     pr?: PrState;
     /** 열린 PR을 업데이트하는 제안이면 그 PR (없으면 새 PR) */
     prTarget?: { branch: string; number: number };
-    /** 참모장의 신규 부대 설계안 승인 상태 */
+    /** 기획실장의 신규 팀 설계안 승인 상태 */
     unitProposal?: { status: "pending" | "dismissed" } | { status: "created"; unitId: string };
   };
 }
@@ -115,7 +115,7 @@ export interface AssetState {
   updatedAt: number | null;
 }
 
-/** #9 분석관 성과 보드 항목 (지휘관이 직접 입력) */
+/** #9 성과분석팀 성과 보드 항목 (대표님이 직접 입력) */
 export type PerformanceKind = "content" | "game";
 
 export interface PerformanceItem {

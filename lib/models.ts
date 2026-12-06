@@ -16,7 +16,7 @@ export const MODELS: ModelOption[] = [
   { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite", provider: "gemini", tier: "light" },
 ];
 
-/** 등급별 기본 모델: 라우팅은 경량, 일반 부대는 표준, 참모장·공병대는 고성능 */
+/** 등급별 기본 모델: 라우팅은 경량, 일반 팀은 표준, 기획실장·개발팀은 고성능 */
 export const DEFAULT_MODEL_BY_TIER: Record<ModelTier, string> = {
   light: "claude-haiku-5-5",
   standard: "claude-sonnet-5-5",

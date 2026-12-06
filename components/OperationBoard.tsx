@@ -68,7 +68,7 @@ export default function OperationBoard(props: Props) {
           type="button"
           onClick={onOpenDrawer}
           className="-ml-1 rounded-full p-2 text-ink-dim hover:bg-panel-2 hover:text-ink md:hidden"
-          aria-label="부대 목록 열기"
+          aria-label="팀 목록 열기"
         >
           <Menu className="h-5 w-5" />
         </button>
@@ -77,16 +77,16 @@ export default function OperationBoard(props: Props) {
             type="button"
             onClick={() => setSelectedId(null)}
             className="rounded-full p-2 text-ink-dim hover:bg-panel-2 hover:text-ink"
-            aria-label="작전 목록으로"
+            aria-label="프로젝트 목록으로"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
         )}
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.9rem] bg-signal/15 text-xl shadow-soft">
-          🚩
+          🗂️
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[15px] font-extrabold">{selected ? selected.title : "작전 보드"}</h2>
+          <h2 className="truncate text-[15px] font-extrabold">{selected ? selected.title : "프로젝트 보드"}</h2>
           <BoardLine {...props} />
         </div>
         {props.boardConfigured && (
@@ -109,7 +109,7 @@ export default function OperationBoard(props: Props) {
               running={selected.id === runningId}
               onStop={props.onStop}
               onRemove={() => {
-                if (window.confirm(`'${selected.title}' 작전 기록을 삭제할까요?`)) {
+                if (window.confirm(`'${selected.title}' 프로젝트 기록을 삭제할까요?`)) {
                   props.onRemove(selected.id);
                   setSelectedId(null);
                 }
@@ -119,7 +119,7 @@ export default function OperationBoard(props: Props) {
             <>
               <Composer {...props} onStarted={setSelectedId} />
               {operations.length > 0 && (
-                <h3 className="ml-1 mt-2 text-xs font-bold text-ink-dim">지난 작전 {operations.length}건</h3>
+                <h3 className="ml-1 mt-2 text-xs font-bold text-ink-dim">지난 프로젝트 {operations.length}건</h3>
               )}
               {operations.map((op) => (
                 <OperationCard key={op.id} op={op} onOpen={() => setSelectedId(op.id)} />
@@ -178,9 +178,9 @@ function Composer({
 
   return (
     <section className="animate-pop rounded-3xl bg-panel p-4 shadow-soft">
-      <h3 className="text-base font-extrabold">🚩 새 작전</h3>
+      <h3 className="text-base font-extrabold">🗂️ 새 프로젝트</h3>
       <p className="mt-1 text-xs leading-relaxed text-ink-dim">
-        목표만 적으면 ⚡ 라우팅병이 부대를 배정하고, 부대들이 동시에 일한 뒤 🎖️ 참모장이 검토(피드백 최대{" "}
+        목표만 적으면 📨 비서실이 팀을 배정하고, 팀들이 동시에 일한 뒤 👔 기획실장이 검토(피드백 최대{" "}
         {OP_LIMITS.maxFeedbackRounds}회)해서 종합 보고를 올려요.
       </p>
       <textarea
@@ -221,7 +221,7 @@ function Composer({
           className="flex items-center gap-1.5 rounded-full bg-signal px-5 py-2.5 text-sm font-bold text-on-signal shadow-soft hover:brightness-105 disabled:bg-panel-2 disabled:text-ink-faint disabled:shadow-none"
         >
           <Flag className="h-4 w-4" />
-          {runningId ? "다른 작전 수행 중" : "작전 개시"}
+          {runningId ? "다른 프로젝트 수행 중" : "프로젝트 시작"}
         </button>
       </div>
     </section>
@@ -302,7 +302,7 @@ function OperationDetail({
                   type="button"
                   onClick={onRemove}
                   className="rounded-full p-2 text-ink-faint hover:bg-alert/10 hover:text-alert"
-                  aria-label="작전 기록 삭제"
+                  aria-label="프로젝트 기록 삭제"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -319,7 +319,7 @@ function OperationDetail({
 
       {op.finalReport !== undefined && (
         <section className="animate-pop rounded-3xl bg-signal/10 p-4 shadow-soft ring-2 ring-signal/30">
-          <h3 className="text-sm font-extrabold">🎖️ 참모장 종합 보고</h3>
+          <h3 className="text-sm font-extrabold">👔 기획실장 종합 보고</h3>
           <div className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed">
             {op.finalReport || <span className="animate-pulse text-xs text-ink-dim">작성 중…</span>}
             {op.status === "reporting" && op.finalReport && (
@@ -335,7 +335,7 @@ function OperationDetail({
 
       {op.log.length > 0 && (
         <details className="rounded-3xl bg-panel/60 px-4 py-3 text-xs" open={isActive(op)}>
-          <summary className="cursor-pointer select-none font-bold text-ink-dim">작전 기록 {op.log.length}</summary>
+          <summary className="cursor-pointer select-none font-bold text-ink-dim">프로젝트 기록 {op.log.length}</summary>
           <ol className="mt-2 space-y-1">
             {op.log.map((l, i) => (
               <li key={i} className="flex gap-2">
@@ -400,7 +400,7 @@ function TaskCard({ task }: { task: OpTask }) {
                     a.verdict === "approve" ? "bg-signal/10 text-signal" : "bg-amber/15 text-amber"
                   }`}
                 >
-                  🎖️ {a.verdict === "approve" ? "승인" : "반려"}
+                  👔 {a.verdict === "approve" ? "승인" : "반려"}
                   {a.feedback ? ` — ${a.feedback}` : ""}
                 </p>
               )}

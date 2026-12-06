@@ -150,7 +150,7 @@ export default function AssetDashboard() {
           {assets.updatedAt
             ? `마지막 수정 ${formatTime(assets.updatedAt)} · `
             : "잔고를 입력하면 이 브라우저에만 저장돼요 · "}
-          참고용 화면이며 실제 결정은 지휘관이 합니다.
+          참고용 화면이며 실제 결정은 대표님이 합니다.
         </p>
       </div>
     </section>

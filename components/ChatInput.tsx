@@ -16,9 +16,9 @@ export default function ChatInput({
   /** 응답 수신 중: 전송 대신 중단 버튼 표시 */
   busy?: boolean;
   onStop?: () => void;
-  /** 검색 부대: 메시지마다 웹 검색할지 */
+  /** 검색 팀: 메시지마다 웹 검색할지 */
   searchToggle?: { on: boolean; onToggle: () => void };
-  /** 원클릭 작전 명령: 누르면 바로 전송 */
+  /** 원클릭 명령: 누르면 바로 전송 */
   quickActions?: string[];
 }) {
   const [text, setText] = useState("");
@@ -41,7 +41,7 @@ export default function ChatInput({
       className="shrink-0 rounded-t-3xl bg-panel/85 px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-16px_var(--color-shade)] backdrop-blur-xl md:px-6 md:pb-4"
     >
       {quickActions && quickActions.length > 0 && (
-        // 가로로 스와이프하는 원클릭 작전 버튼
+        // 가로로 스와이프하는 원클릭 명령 버튼
         <div className="scrollbar-hide -mx-3 mb-2 flex snap-x gap-1.5 overflow-x-auto overscroll-x-contain px-3 md:mx-auto md:max-w-3xl md:px-0">
           {quickActions.map((action) => (
             <button

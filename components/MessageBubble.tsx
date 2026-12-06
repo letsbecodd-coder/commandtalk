@@ -48,17 +48,17 @@ export default function MessageBubble({
           >
             {streaming && !message.content ? (
               <span className="animate-pulse text-xs font-semibold text-ink-dim">
-                {statusText ?? "작전 수행 중…"}
+                {statusText ?? "작업 중…"}
               </span>
             ) : (
               <>
-                {/* 공병대: 코드는 접고 보고만 보여줘요 (코드는 PR 카드·저장소에) */}
+                {/* 개발팀: 코드는 접고 보고만 보여줘요 (코드는 PR 카드·저장소에) */}
                 {mine
                   ? message.content
                   : unit.tools.includes("github")
                     ? toDisplayText(message.content)
                     : unit.id === "chief"
-                      ? hideUnitBlock(message.content) // 부대 설계안은 아래 카드로 보여줘요
+                      ? hideUnitBlock(message.content) // 팀 설계안은 아래 카드로 보여줘요
                       : message.content}
                 {streaming && (
                   <span className="ml-1 inline-block h-2 w-2 animate-bounce rounded-full bg-signal align-middle" />
