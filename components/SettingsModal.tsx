@@ -7,6 +7,8 @@ import { OP_LIMITS } from "@/lib/operations";
 import Modal from "./ui/Modal";
 import InstallCard from "./pwa/InstallCard";
 import BackupCard from "./BackupCard";
+import SyncCard from "./SyncCard";
+import type { SyncStatus } from "@/lib/use-sync";
 import { THEMES, type ThemeId } from "@/lib/theme";
 
 import {
@@ -37,6 +39,8 @@ export default function SettingsModal({
   onClose,
   theme,
   onThemeChange,
+  syncStatus,
+  onSyncNow,
 }: {
   settings: Settings;
   units: Unit[];
@@ -47,6 +51,8 @@ export default function SettingsModal({
   /** 테마는 고르는 즉시 적용돼요 (저장 버튼과 무관) */
   theme: ThemeId;
   onThemeChange: (id: ThemeId) => void;
+  syncStatus: SyncStatus;
+  onSyncNow: () => void;
 }) {
   const [draft, setDraft] = useState<Settings>(() => ({
     keys: { ...settings.keys },
@@ -153,6 +159,8 @@ export default function SettingsModal({
       </section>
 
       <InstallCard />
+
+      <SyncCard status={syncStatus} onSyncNow={onSyncNow} />
 
       <BackupCard />
 

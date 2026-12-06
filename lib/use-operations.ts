@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deleteFromBoard, isBoardConfigured, listBoard, saveToBoard } from "./board-client";
 import { runOperation } from "./operation-runner";
 import { isActive, newOpId, OP_LIMITS, type Operation } from "./operations";
-import { readJSON, STORAGE_KEYS } from "./storage";
+import { readJSON, STORAGE_KEYS, useExternalChange } from "./storage";
 import type { Settings, Unit } from "./types";
 
 export type BoardStatus =
@@ -48,6 +48,21 @@ export function useOperations(settings: Settings, units: Unit[]) {
       // 저장 공간 부족: 메모리에만 유지
     }
   }, [local]);
+
+  // 동기화로 다른 기기의 프로젝트가 들어오면 다시 읽어요 (여기서 진행 중인 건 그대로)
+  const reloadLocal = useCallback(() => {
+    const incoming = readJSON<Operation[]>(STORAGE_KEYS.operations, []);
+    if (!Array.isArray(incoming)) return;
+    setLocal((prev) => {
+      const map = new Map(incoming.map((o) => [o.id, o]));
+      for (const op of prev) {
+        const other = map.get(op.id);
+        if (!other || op.updatedAt > other.updatedAt) map.set(op.id, op);
+      }
+      return [...map.values()].sort(byNewest).slice(0, OP_LIMITS.keepOperations);
+    });
+  }, []);
+  useExternalChange(STORAGE_KEYS.operations, reloadLocal);
 
   // 페이지를 닫으면 진행 중인 프로젝트 중단
   useEffect(() => () => abortRef.current?.abort(), []);

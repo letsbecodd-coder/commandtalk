@@ -12,6 +12,7 @@ import CostModal from "./CostModal";
 import type { FeedbackMemo } from "@/lib/feedback";
 import { useOperations } from "@/lib/use-operations";
 import { useWakeLock } from "@/lib/use-wake-lock";
+import { useSync } from "@/lib/use-sync";
 import { UNITS } from "@/lib/units";
 import { DEFAULT_SETTINGS, STORAGE_KEYS, usePersistentState } from "@/lib/storage";
 import { applyTheme, DEFAULT_THEME, isThemeId, type ThemeId } from "@/lib/theme";
@@ -48,6 +49,8 @@ export default function CommandCenter() {
   const [feedback, setFeedback] = usePersistentState<FeedbackMemo[]>(STORAGE_KEYS.feedback, []);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [costOpen, setCostOpen] = useState(false);
+  // 서버 동기화 (잠금 + Supabase 설정이 있을 때만 켜져요)
+  const sync = useSync();
   // 모바일 채팅 화면에서 ☰로 여는 팀 목록 드로어
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -219,6 +222,8 @@ export default function CommandCenter() {
           onDissolve={dissolveUnit}
           theme={theme}
           onThemeChange={setTheme}
+          syncStatus={sync.status}
+          onSyncNow={sync.syncNow}
           onSave={(next) => {
             setSettings(next);
             setSettingsOpen(false);

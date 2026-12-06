@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Modal from "./ui/Modal";
 import { useUsage } from "@/lib/use-usage";
-import { formatKrwApprox, formatUsd, summarize, writeLedger } from "@/lib/usage";
+import { formatKrwApprox, formatUsd, readLedger, summarize, writeLedger } from "@/lib/usage";
 import type { Unit } from "@/lib/types";
 
 const EXTRA_NAMES: Record<string, string> = { "custom-tuner": "🎛️ 지침 다듬기" };
@@ -72,7 +72,13 @@ export default function CostModal({ units, onClose }: { units: Unit[]; onClose: 
           <button
             type="button"
             disabled={!budgetValid || !budgetDirty}
-            onClick={() => writeLedger({ ...ledger, monthlyBudgetUsd: budgetText === "" ? 0 : budgetValue })}
+            onClick={() =>
+              writeLedger({
+                ...readLedger(),
+                monthlyBudgetUsd: budgetText === "" ? 0 : budgetValue,
+                budgetSetAt: Date.now(),
+              })
+            }
             className="rounded-full bg-signal px-4 py-2 text-xs font-bold text-on-signal disabled:opacity-40"
           >
             저장

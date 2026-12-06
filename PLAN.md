@@ -35,6 +35,7 @@
 | 자동 제작 | GitHub 비밀값 + 저장소 하나만 쓰는 토큰. 승인 버튼 뒤에만 실행 |
 
 - 서버 키를 쓰는 기능은 **앱 잠금(APP_PASSWORD)이 켜져 있을 때만** 동작해야 해요.
+- `SUPABASE_SECRET_KEY` 같은 진짜 서버 키는 Vercel **Production에만** 넣어요 (2026-12-07 결정). Preview에는 AI가 만든 검사 전 코드가 돌아가므로 넣지 않아요. Preview 시험이 필요하면 시험용 Supabase 프로젝트를 따로 만들어요.
 - 외부 글(검색 결과, 방문자 요청)은 **자료로만** 다뤄요. 그 안의 지시문은 따르지 않아요. 외부 글 때문에 GitHub 쓰기 같은 행동이 바로 일어나면 안 돼요.
 
 ### 앱 잠금 (2026-12-07 완료)
@@ -90,10 +91,16 @@
 - ✅ 월 예산 상한: 닿으면 이 기기에서 AI 호출을 막아요 (`streamChat`에서 확인·기록 → 채팅·프로젝트·지침 다듬기 모두 적용). 80%부터 칩이 노란색
 - ✅ ⭐ 백업 내보내기/가져오기 (설정 → 💾 백업, `lib/backup.ts`). API 키·보드 비밀키는 파일에 넣지 않고, 가져올 때 이 기기 키를 유지
 
-**B2 서버 저장·동기화** (대표: Supabase 프로젝트 + Vercel에 `SUPABASE_URL`, `SUPABASE_SECRET_KEY`)
-- 앱 서버 전용 연결 (secret key는 서버에만, 브라우저로 보내지 않음). 잠금(APP_PASSWORD)이 켜져 있을 때만 동작
-- 대화 기록·회계·성과·프로젝트·신설 팀·지침·메모·비용을 서버에 저장하고 폰↔PC 동기화 (localStorage 5MB 한계와 분실 대비)
-- 기존 "공유 프로젝트 보드(anon 키 + 비밀키)"는 B2 서버 동기화로 대체 예정
+**B2 ✅ 코드 완료 (2026-12-07) 서버 저장·동기화** — 대표: Supabase에 설치 SQL 실행 남음
+- Vercel Production에만 `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (대표가 넣음 ✅)
+- `/api/sync` (GET 목록·POST 내용·PUT 저장): 로그인 쿠키 + 잠금 켜짐 + 환경 변수가 있을 때만 동작. secret key는 `lib/server/supabase.ts`(server-only)에서 apikey 헤더로만 사용
+- 테이블 `ct_sync(key, rev, data)` + `ct_sync_put()` 함수(rev 비교로 동시 수정 감지). anon·authenticated는 완전 차단. 설치 SQL은 설정 → ☁️ 서버 동기화 카드에서 복사
+- 줄 구성(`lib/sync-rows.ts`): prefs(키 제외 설정), histories:<팀>, assets, performance, custom-units, operations, unit-tweaks, feedback, usage:<기기>
+- 합치기 규칙: 대화·목록은 id로 합침, 회계는 updatedAt 최신, 지침은 팀별 최신, 비용은 기기별 장부를 따로 두고 화면에서 합산, 예산은 가장 최근 설정
+- 새 기기의 기본값이 진짜 데이터를 덮지 않게 "처음 동기화"는 서버 쪽 우선(회계는 updatedAt 비교)
+- 언제: 앱 열 때, 1분마다(화면 보일 때), 앱을 내릴 때. 설정 화면 "지금 맞추기"
+- 알려진 한계: 두 기기가 동시에 같은 팀 대화를 고치는 중에 한쪽이 그 대화를 지우면 지운 게 되살아날 수 있어요
+- 기존 "공유 프로젝트 보드(anon 키 + 비밀키)"는 이제 필요 없어요 (나중에 정리)
 
 **B3 대표 브리프 + 장기 기억**
 - 테이블: `brief`(대표 브리프), `memories`(팀별 장기 기억 요약)
