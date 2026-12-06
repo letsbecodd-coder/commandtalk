@@ -38,7 +38,7 @@ export default function ChatInput({
         e.preventDefault();
         submit();
       }}
-      className="shrink-0 border-t border-line bg-panel/90 px-3 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur md:px-6 md:pb-4"
+      className="shrink-0 rounded-t-3xl bg-panel/85 px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-16px_var(--color-shade)] backdrop-blur-xl md:px-6 md:pb-4"
     >
       {quickActions && quickActions.length > 0 && (
         // 가로로 스와이프하는 원클릭 작전 버튼
@@ -49,7 +49,7 @@ export default function ChatInput({
               type="button"
               disabled={busy}
               onClick={() => onSend(action)}
-              className="shrink-0 snap-start whitespace-nowrap rounded-full border border-line bg-void/60 px-3 py-1.5 text-xs text-ink-dim transition hover:border-signal/50 hover:text-signal active:scale-95 disabled:opacity-40"
+              className="shrink-0 snap-start whitespace-nowrap rounded-full bg-panel-2 px-3.5 py-2 text-xs font-semibold text-ink-dim hover:bg-signal/15 hover:text-signal disabled:opacity-40"
             >
               ⚡ {action}
             </button>
@@ -63,10 +63,10 @@ export default function ChatInput({
             onClick={searchToggle.onToggle}
             aria-pressed={searchToggle.on}
             title={searchToggle.on ? "웹 검색 켜짐 (메시지마다 1회)" : "웹 검색 꺼짐"}
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition ${
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
               searchToggle.on
-                ? "border-signal/60 bg-signal/10 text-signal"
-                : "border-line text-ink-faint hover:text-ink"
+                ? "bg-signal/15 text-signal"
+                : "bg-panel-2 text-ink-faint hover:text-ink"
             }`}
             aria-label="웹 검색 켜기/끄기"
           >
@@ -86,13 +86,13 @@ export default function ChatInput({
           }}
           rows={1}
           placeholder={placeholder}
-          className="field-sizing-content max-h-40 min-h-10 flex-1 resize-none rounded-lg border border-line bg-void px-3 py-2 text-base text-ink placeholder:text-ink-faint focus:border-signal/60 focus:outline-none md:text-sm"
+          className="field-sizing-content max-h-40 min-h-11 w-full min-w-0 flex-1 resize-none rounded-[1.4rem] border-2 border-transparent bg-void px-4 py-2 text-base text-ink transition-colors placeholder:text-ink-faint focus:border-signal/50 focus:outline-none md:text-sm"
         />
         {busy ? (
           <button
             type="button"
             onClick={onStop}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-alert/50 text-alert transition hover:bg-alert/10"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-alert/15 text-alert hover:bg-alert/25"
             aria-label="응답 중단"
           >
             <Square className="h-4 w-4" fill="currentColor" />
@@ -101,7 +101,7 @@ export default function ChatInput({
           <button
             type="submit"
             disabled={!text.trim()}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-signal text-void transition hover:brightness-110 disabled:bg-panel-2 disabled:text-ink-faint"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-signal text-on-signal shadow-soft hover:brightness-105 disabled:bg-panel-2 disabled:text-ink-faint disabled:shadow-none"
             aria-label="전송"
           >
             <SendHorizontal className="h-4 w-4" />

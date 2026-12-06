@@ -79,7 +79,7 @@ export default function PerformanceBoard() {
     <section className="border-b border-line bg-panel/70 px-4 py-4 md:px-6">
       <div className="mx-auto max-w-3xl">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-mono text-[10px] tracking-[0.25em] text-ink-faint">
+          <p className="font-mono text-[10px] text-ink-faint">
             PERFORMANCE BOARD · {items.length}건
           </p>
           <div className="flex gap-1">
@@ -255,7 +255,7 @@ function DraftForm({
       <button
         type="submit"
         disabled={!draft.title.trim()}
-        className="w-full rounded-md bg-signal py-1.5 text-sm font-semibold text-void hover:brightness-110 disabled:opacity-40"
+        className="w-full rounded-md bg-signal py-1.5 text-sm font-semibold text-on-signal hover:brightness-110 disabled:opacity-40"
       >
         저장
       </button>

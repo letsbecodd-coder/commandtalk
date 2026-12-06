@@ -120,7 +120,7 @@ export default function PrApprovalCard({
               type="button"
               onClick={approve}
               disabled={!!problem || state.status === "creating"}
-              className="flex flex-[2] items-center justify-center gap-1.5 rounded-md bg-amber py-1.5 font-semibold text-void hover:brightness-110 disabled:opacity-40"
+              className="flex flex-[2] items-center justify-center gap-1.5 rounded-md bg-amber py-1.5 font-semibold text-on-signal hover:brightness-110 disabled:opacity-40"
             >
               {state.status === "creating" ? (
                 <>

@@ -302,22 +302,22 @@ export default function ChatRoom({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex shrink-0 items-center gap-2 border-b border-line bg-panel/90 px-3 pb-3 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur md:px-4">
+      <header className="flex shrink-0 items-center gap-2.5 rounded-b-3xl bg-panel/85 px-3 pb-3 pt-[max(1rem,env(safe-area-inset-top))] shadow-[0_8px_24px_-16px_var(--color-shade)] backdrop-blur-xl md:px-4">
         <button
           type="button"
           onClick={onOpenDrawer}
-          className="-ml-1 rounded-md p-2 text-ink-dim transition hover:bg-panel-2 hover:text-ink md:hidden"
+          className="-ml-1 rounded-full p-2 text-ink-dim hover:bg-panel-2 hover:text-ink md:hidden"
           aria-label="부대 목록 열기"
         >
           <Menu className="h-5 w-5" />
         </button>
-        <span className="text-2xl leading-none">{unit.emoji}</span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.9rem] bg-panel-2 text-xl shadow-soft">{unit.emoji}</span>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold">
-            <span className="mr-1 font-mono text-signal">#{unit.number}</span>
+          <h2 className="truncate text-[15px] font-extrabold">
+            <span className="mr-1 text-signal">#{unit.number}</span>
             {unit.name}
           </h2>
-          <p className="flex flex-wrap items-center gap-x-2 font-mono text-[10px] text-ink-faint">
+          <p className="flex flex-wrap items-center gap-x-2 text-[10px] font-semibold text-ink-faint">
             <span>
               {model ? `${PROVIDER_LABEL[model.provider]} · ${model.label}` : "모델 미지정"}
             </span>
@@ -339,7 +339,7 @@ export default function ChatRoom({
           type="button"
           onClick={handleClear}
           disabled={messages.length === 0}
-          className="rounded-md p-2 text-ink-faint transition hover:bg-panel-2 hover:text-alert disabled:pointer-events-none disabled:opacity-30"
+          className="rounded-full p-2.5 text-ink-faint hover:bg-alert/10 hover:text-alert disabled:pointer-events-none disabled:opacity-30"
           aria-label="대화 기록 삭제"
         >
           <Trash2 className="h-4 w-4" />
@@ -364,15 +364,16 @@ export default function ChatRoom({
 
         <div className="mx-auto flex max-w-3xl flex-col gap-3 px-3 py-4 md:px-6">
           {unit.financeDisclaimer && (
-            <p className="self-center rounded-full border border-amber/30 bg-amber/5 px-3 py-1 text-[11px] text-amber">
+            <p className="self-center rounded-full bg-amber/15 px-3.5 py-1.5 text-[11px] font-semibold text-amber">
               투자·자산 관련 답변은 참고용이에요. 최종 결정은 지휘관이 합니다.
             </p>
           )}
           {messages.length === 0 && !streaming ? (
-            <p className="py-10 text-center text-sm text-ink-faint">
+            <p className="animate-pop mx-auto my-8 max-w-xs rounded-3xl bg-panel/70 px-5 py-6 text-center text-sm text-ink-dim shadow-soft">
+              <span className="mb-2 block text-4xl">{unit.emoji}</span>
               {unit.role}
               <br />
-              <span className="text-xs">첫 명령을 하달하세요.</span>
+              <span className="mt-2 block text-xs text-ink-faint">첫 명령을 보내 보세요 👋</span>
             </p>
           ) : (
             messages.map((m) => (

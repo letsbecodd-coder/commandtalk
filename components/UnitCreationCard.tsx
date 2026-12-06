@@ -98,7 +98,7 @@ export default function UnitCreationCard({
           <button
             type="button"
             onClick={() => onCreate(createCustomUnit(proposal, units))}
-            className="flex-[2] rounded-md bg-signal py-1.5 font-semibold text-void hover:brightness-110"
+            className="flex-[2] rounded-md bg-signal py-1.5 font-semibold text-on-signal hover:brightness-110"
           >
             창설 승인
           </button>

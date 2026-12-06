@@ -3,12 +3,12 @@
 import { use, useCallback, useEffect, useMemo, useState } from "react";
 import { browser } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Radar } from "lucide-react";
 import UnitList from "./UnitList";
 import ChatRoom from "./ChatRoom";
 import SettingsModal from "./SettingsModal";
 import { UNITS } from "@/lib/units";
 import { DEFAULT_SETTINGS, STORAGE_KEYS, usePersistentState } from "@/lib/storage";
+import { applyTheme, DEFAULT_THEME, isThemeId, type ThemeId } from "@/lib/theme";
 import type { ChatMessage, Settings, Unit } from "@/lib/types";
 
 export default function CommandCenter() {
@@ -25,6 +25,10 @@ export default function CommandCenter() {
   );
   // 참모장이 창설한 부대 (이 브라우저에 저장)
   const [customUnits, setCustomUnits] = usePersistentState<Unit[]>(STORAGE_KEYS.customUnits, []);
+  const [storedTheme, setTheme] = usePersistentState<ThemeId>(STORAGE_KEYS.theme, DEFAULT_THEME);
+  const theme = isThemeId(storedTheme) ? storedTheme : DEFAULT_THEME;
+  useEffect(() => applyTheme(theme), [theme]);
+
   const units = useMemo(() => [...UNITS, ...customUnits], [customUnits]);
   const activeUnit = units.find((u) => u.id === searchParams.get("unit"));
 
@@ -105,23 +109,25 @@ export default function CommandCenter() {
         setDrawerOpen(false);
         setSettingsOpen(true);
       }}
+      theme={theme}
+      onThemeChange={setTheme}
     />
   );
 
   return (
-    <div className="tactical-grid flex h-[100dvh] w-full overflow-hidden bg-void">
+    <div className="soft-bg flex h-[100dvh] w-full overflow-hidden bg-void">
       {/* 목록: 모바일 첫 화면은 전체 화면 목록, 방이 열리면 드로어로. PC는 항상 왼쪽에 */}
       {activeUnit ? (
         <>
           <div
             onClick={() => setDrawerOpen(false)}
-            className={`fixed inset-0 z-30 bg-black/60 backdrop-blur-[1px] transition-opacity duration-300 md:hidden ${
+            className={`fixed inset-0 z-30 bg-shade backdrop-blur-[2px] transition-opacity duration-300 md:hidden ${
               drawerOpen ? "opacity-100" : "pointer-events-none opacity-0"
             }`}
             aria-hidden="true"
           />
           <aside
-            className={`fixed inset-y-0 left-0 z-40 flex w-[85vw] max-w-sm flex-col border-r border-line shadow-2xl transition-transform duration-300 ease-out md:static md:z-auto md:w-80 md:max-w-none md:translate-x-0 md:shadow-none md:transition-none lg:w-96 ${
+            className={`fixed inset-y-0 left-0 z-40 flex w-[85vw] max-w-sm flex-col overflow-hidden rounded-r-3xl border-r border-line shadow-puffy transition-transform duration-300 ease-[cubic-bezier(0.34,1.3,0.64,1)] md:rounded-none md:static md:z-auto md:w-80 md:max-w-none md:translate-x-0 md:shadow-none md:transition-none lg:w-96 ${
               drawerOpen ? "translate-x-0" : "-translate-x-full"
             }`}
             aria-label="부대 목록"
@@ -159,6 +165,8 @@ export default function CommandCenter() {
           settings={settings}
           units={units}
           onDissolve={dissolveUnit}
+          theme={theme}
+          onThemeChange={setTheme}
           onSave={(next) => {
             setSettings(next);
             setSettingsOpen(false);
@@ -173,9 +181,11 @@ export default function CommandCenter() {
 function EmptyState() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-      <Radar className="h-10 w-10 text-signal-dim" strokeWidth={1.5} />
-      <p className="font-mono text-xs tracking-[0.3em] text-ink-faint">STANDBY</p>
-      <p className="text-sm text-ink-dim">좌측에서 지휘할 부대를 선택하세요.</p>
+      <span className="flex h-20 w-20 animate-bounce items-center justify-center rounded-[2rem] bg-panel text-4xl shadow-puffy [animation-duration:2.4s]">
+        💬
+      </span>
+      <p className="mt-2 text-base font-bold">어느 부대랑 이야기할까요?</p>
+      <p className="text-sm text-ink-dim">왼쪽에서 톡방을 골라 주세요.</p>
     </div>
   );
 }

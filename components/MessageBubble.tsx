@@ -18,7 +18,7 @@ export default function MessageBubble({
 }) {
   if (message.role === "system") {
     return (
-      <p className="max-w-[90%] self-center rounded border border-line bg-panel px-3 py-1.5 text-center font-mono text-[11px] text-ink-dim">
+      <p className="animate-pop max-w-[90%] self-center rounded-full bg-panel-2/80 px-3.5 py-1.5 text-center text-[11px] font-semibold text-ink-dim">
         {message.content}
       </p>
     );
@@ -28,26 +28,26 @@ export default function MessageBubble({
   const meta = message.meta;
 
   return (
-    <div className={`flex gap-2 ${mine ? "flex-row-reverse" : ""}`}>
+    <div className={`animate-pop flex gap-2 ${mine ? "flex-row-reverse" : ""}`}>
       {!mine && (
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line bg-panel-2 text-base">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[0.9rem] bg-panel-2 text-lg shadow-soft">
           {unit.emoji}
         </span>
       )}
       <div className={`flex max-w-[85%] flex-col ${mine ? "items-end" : "items-start"}`}>
         {!mine && (
-          <span className="mb-1 text-[11px] text-ink-dim">{unit.callsign}</span>
+          <span className="mb-1 ml-1 text-[11px] font-semibold text-ink-dim">{unit.callsign}</span>
         )}
         <div className="flex items-end gap-1.5">
           <div
-            className={`whitespace-pre-wrap break-words rounded-xl px-3 py-2 text-sm leading-relaxed ${
+            className={`whitespace-pre-wrap break-words rounded-[1.35rem] px-3.5 py-2.5 text-sm leading-relaxed shadow-soft ${
               mine
-                ? "order-2 rounded-tr-sm bg-signal text-void"
-                : "rounded-tl-sm border border-line bg-panel-2 text-ink"
+                ? "order-2 rounded-tr-md bg-signal text-on-signal"
+                : "rounded-tl-md bg-panel text-ink"
             }`}
           >
             {streaming && !message.content ? (
-              <span className="animate-pulse font-mono text-xs text-ink-dim">
+              <span className="animate-pulse text-xs font-semibold text-ink-dim">
                 {statusText ?? "작전 수행 중…"}
               </span>
             ) : (
@@ -61,7 +61,7 @@ export default function MessageBubble({
                       ? hideUnitBlock(message.content) // 부대 설계안은 아래 카드로 보여줘요
                       : message.content}
                 {streaming && (
-                  <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-signal align-middle" />
+                  <span className="ml-1 inline-block h-2 w-2 animate-bounce rounded-full bg-signal align-middle" />
                 )}
               </>
             )}
@@ -73,7 +73,7 @@ export default function MessageBubble({
           )}
         </div>
         {!mine && !streaming && (meta || unit.financeDisclaimer) && (
-          <p className="mt-1 flex flex-wrap gap-x-2 font-mono text-[10px] text-ink-faint">
+          <p className="ml-1 mt-1 flex flex-wrap gap-x-2 text-[10px] text-ink-faint">
             {unit.financeDisclaimer && <span className="text-amber/80">참고용</span>}
             {meta && <span>{getModel(meta.modelId)?.label ?? meta.modelId}</span>}
             {meta && meta.outputTokens > 0 && (
@@ -89,9 +89,9 @@ export default function MessageBubble({
           </p>
         )}
         {!streaming && meta?.sources && meta.sources.length > 0 && (
-          <details className="mt-1.5 w-full max-w-md rounded-lg border border-line bg-panel/60 text-xs">
-            <summary className="cursor-pointer select-none px-3 py-1.5 font-mono text-[11px] text-ink-dim hover:text-ink">
-              검색 출처 {meta.sources.length}건
+          <details className="mt-1.5 w-full max-w-md rounded-2xl bg-panel/70 text-xs shadow-soft">
+            <summary className="cursor-pointer select-none px-3.5 py-2 text-[11px] font-semibold text-ink-dim hover:text-ink">
+              🔎 검색 출처 {meta.sources.length}건
             </summary>
             <ol className="space-y-1.5 px-3 pb-2.5">
               {meta.sources.map((src, i) => (

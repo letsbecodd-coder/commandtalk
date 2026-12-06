@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, KeyRound, ShieldAlert, Cpu, UserMinus } from "lucide-react";
+import { Check, Eye, EyeOff, KeyRound, Palette, ShieldAlert, Cpu, UserMinus } from "lucide-react";
 import Modal from "./ui/Modal";
+import { THEMES, type ThemeId } from "@/lib/theme";
 
 import {
   DEFAULT_MODEL_BY_TIER,
@@ -30,6 +31,8 @@ export default function SettingsModal({
   onDissolve,
   onSave,
   onClose,
+  theme,
+  onThemeChange,
 }: {
   settings: Settings;
   units: Unit[];
@@ -37,6 +40,9 @@ export default function SettingsModal({
   onDissolve: (unitId: string) => void;
   onSave: (next: Settings) => void;
   onClose: () => void;
+  /** 테마는 고르는 즉시 적용돼요 (저장 버튼과 무관) */
+  theme: ThemeId;
+  onThemeChange: (id: ThemeId) => void;
 }) {
   const [draft, setDraft] = useState<Settings>(() => ({
     keys: { ...settings.keys },
@@ -60,14 +66,14 @@ export default function SettingsModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-line px-4 py-2 text-sm text-ink-dim hover:text-ink"
+            className="rounded-full bg-panel-2 px-5 py-2.5 text-sm font-semibold text-ink-dim hover:text-ink"
           >
             취소
           </button>
           <button
             type="button"
             onClick={() => onSave(draft)}
-            className="rounded-lg bg-signal px-4 py-2 text-sm font-semibold text-void hover:brightness-110"
+            className="rounded-full bg-signal px-6 py-2.5 text-sm font-bold text-on-signal shadow-soft hover:brightness-105"
           >
             저장
           </button>
@@ -75,6 +81,52 @@ export default function SettingsModal({
       }
     >
       <section>
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <Palette className="h-4 w-4 text-signal" /> 테마
+        </h3>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {THEMES.map((t) => {
+            const selected = t.id === theme;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => onThemeChange(t.id)}
+                aria-pressed={selected}
+                className={`relative overflow-hidden rounded-2xl p-2.5 text-left ${
+                  selected ? "ring-2 ring-signal shadow-soft" : "ring-1 ring-line hover:ring-line-strong"
+                }`}
+                style={{ background: t.swatch[0] }}
+              >
+                <span className="flex items-end gap-1">
+                  <span className="h-5 w-9 rounded-full rounded-bl-sm" style={{ background: t.swatch[1] }} />
+                  <span className="ml-auto h-5 w-7 rounded-full rounded-br-sm" style={{ background: t.swatch[2] }} />
+                </span>
+                <span
+                  className="mt-2 block text-xs font-bold"
+                  style={{ color: t.dark ? "#f4f1ff" : "#3b3340" }}
+                >
+                  {t.emoji} {t.name}
+                </span>
+                <span
+                  className="block truncate text-[10px]"
+                  style={{ color: t.dark ? "#f4f1ffaa" : "#3b3340aa" }}
+                >
+                  {t.desc}
+                </span>
+                {selected && (
+                  <Check
+                    className="absolute right-2 top-2 h-4 w-4 rounded-full p-0.5"
+                    style={{ background: t.swatch[2], color: t.dark ? "#1a1a1a" : "#fff" }}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="mt-6">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <KeyRound className="h-4 w-4 text-signal" /> API 키 (BYOK)
         </h3>

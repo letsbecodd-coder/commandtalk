@@ -23,27 +23,27 @@ export default function Modal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center md:p-6">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-shade backdrop-blur-sm" onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative flex h-dvh w-full flex-col bg-panel md:h-auto md:max-h-[85vh] md:max-w-2xl md:rounded-xl md:border md:border-line-strong md:shadow-2xl"
+        className="animate-pop relative flex max-h-[92dvh] w-full flex-col rounded-t-[2rem] bg-panel shadow-puffy md:max-h-[85vh] md:max-w-2xl md:rounded-[2rem]"
       >
-        <header className="flex items-center justify-between border-b border-line px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:pt-3">
-          <h2 className="font-semibold">{title}</h2>
+        <header className="flex items-center justify-between px-5 pb-2 pt-4">
+          <h2 className="text-lg font-extrabold">{title}</h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-2 text-ink-dim hover:bg-panel-2 hover:text-ink"
+            className="rounded-full bg-panel-2 p-2 text-ink-dim hover:text-ink"
             aria-label="닫기"
           >
             <X className="h-5 w-5" />
           </button>
         </header>
-        <div className="thin-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4">{children}</div>
+        <div className="thin-scroll min-h-0 flex-1 overflow-y-auto px-5 py-3">{children}</div>
         {footer && (
-          <footer className="border-t border-line px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <footer className="px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
             {footer}
           </footer>
         )}

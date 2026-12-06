@@ -10,6 +10,7 @@ export const STORAGE_KEYS = {
   assets: "commandtalk:assets",
   performance: "commandtalk:performance",
   customUnits: "commandtalk:custom-units",
+  theme: "commandtalk:theme",
 } as const;
 
 export const DEFAULT_SETTINGS: Settings = {

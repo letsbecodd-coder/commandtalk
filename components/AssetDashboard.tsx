@@ -60,7 +60,7 @@ export default function AssetDashboard() {
       <div className="mx-auto max-w-3xl">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="font-mono text-[10px] tracking-[0.25em] text-ink-faint">
+            <p className="font-mono text-[10px] text-ink-faint">
               ASSET STATUS · 목표 {formatManWon(assets.target)}
             </p>
             <p className="mt-1 font-mono text-2xl font-semibold tabular-nums text-ink">
@@ -87,7 +87,7 @@ export default function AssetDashboard() {
               <button
                 type="button"
                 onClick={save}
-                className="rounded-md bg-signal p-2 text-void hover:brightness-110"
+                className="rounded-md bg-signal p-2 text-on-signal hover:brightness-110"
                 aria-label="저장"
               >
                 <Check className="h-4 w-4" />

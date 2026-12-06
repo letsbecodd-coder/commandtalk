@@ -1,6 +1,7 @@
 "use client";
 
-import { Settings as SettingsIcon, Shield } from "lucide-react";
+import { Palette, Settings as SettingsIcon } from "lucide-react";
+import { THEMES, type ThemeId } from "@/lib/theme";
 import { toDisplayText } from "@/lib/pr-protocol";
 import { hideUnitBlock } from "@/lib/custom-units";
 import { getModel, resolveModelId } from "@/lib/models";
@@ -14,6 +15,8 @@ interface Props {
   settings: Settings;
   onSelect: (id: string) => void;
   onOpenSettings: () => void;
+  theme: ThemeId;
+  onThemeChange: (id: ThemeId) => void;
 }
 
 export default function UnitList({
@@ -23,44 +26,61 @@ export default function UnitList({
   settings,
   onSelect,
   onOpenSettings,
+  theme,
+  onThemeChange,
 }: Props) {
   const keyCount = Object.values(settings.keys).filter(Boolean).length;
+  const themeIndex = Math.max(0, THEMES.findIndex((t) => t.id === theme));
+  const nextTheme = THEMES[(themeIndex + 1) % THEMES.length];
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-panel/80 backdrop-blur">
-      <header className="flex items-center justify-between border-b border-line px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+    <div className="flex h-full min-h-0 flex-col bg-panel/85 backdrop-blur-xl">
+      <header className="flex items-center justify-between px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex items-center gap-2.5">
-          <Shield className="h-5 w-5 text-signal" strokeWidth={2} />
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-signal/15 text-xl shadow-soft">
+            💬
+          </span>
           <div>
-            <h1 className="text-base font-semibold tracking-tight">
-              CommandTalk
-            </h1>
-            <p className="font-mono text-[10px] tracking-[0.25em] text-ink-faint">
-              AI 부대 지휘 본부
-            </p>
+            <h1 className="text-lg font-extrabold tracking-tight">CommandTalk</h1>
+            <p className="text-[11px] text-ink-faint">말랑한 AI 부대 지휘 본부</p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          className="relative rounded-md p-2 text-ink-dim transition hover:bg-panel-2 hover:text-ink"
-          aria-label="설정"
-        >
-          <SettingsIcon className="h-5 w-5" />
-          {keyCount === 0 && (
-            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-amber" />
-          )}
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => onThemeChange(nextTheme.id)}
+            className="rounded-full p-2.5 text-ink-dim hover:bg-panel-2 hover:text-ink"
+            aria-label={`테마 바꾸기 (다음: ${nextTheme.name})`}
+            title={`${THEMES[themeIndex].emoji} ${THEMES[themeIndex].name} → ${nextTheme.emoji} ${nextTheme.name}`}
+          >
+            <Palette className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="relative rounded-full p-2.5 text-ink-dim hover:bg-panel-2 hover:text-ink"
+            aria-label="설정"
+          >
+            <SettingsIcon className="h-5 w-5" />
+            {keyCount === 0 && (
+              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-amber ring-2 ring-panel" />
+            )}
+          </button>
+        </div>
       </header>
 
-      <div className="flex items-center justify-between px-4 py-2 font-mono text-[10px] tracking-widest text-ink-faint">
-        <span>편제 부대 {units.length}</span>
-        <span className={keyCount ? "text-signal" : "text-amber"}>
-          ● API 키 {keyCount}/5
+      <div className="flex items-center gap-1.5 px-4 pb-2 pt-1 text-[11px] font-semibold">
+        <span className="rounded-full bg-panel-2 px-2.5 py-1 text-ink-dim">부대 {units.length}</span>
+        <span
+          className={`rounded-full px-2.5 py-1 ${
+            keyCount ? "bg-signal/15 text-signal" : "bg-amber/15 text-amber"
+          }`}
+        >
+          {keyCount ? `🔑 키 ${keyCount}/5` : "🔑 키를 넣어 주세요"}
         </span>
       </div>
 
-      <ul className="thin-scroll min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+      <ul className="thin-scroll min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {units.map((unit) => {
           const history = histories[unit.id] ?? [];
           const last = history[history.length - 1];
@@ -72,24 +92,22 @@ export default function UnitList({
               <button
                 type="button"
                 onClick={() => onSelect(unit.id)}
-                className={`flex w-full items-center gap-3 border-l-2 px-4 py-3 text-left transition ${
-                  active
-                    ? "border-signal bg-signal/10"
-                    : "border-transparent hover:bg-panel-2"
+                className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left ${
+                  active ? "bg-signal/15 shadow-soft" : "hover:bg-panel-2/70"
                 }`}
               >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-panel-2 text-xl">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[1.1rem] bg-panel-2 text-2xl shadow-soft">
                   {unit.emoji}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-sm font-medium">
-                      <span className="mr-1 font-mono text-signal">
+                    <span className="truncate text-sm font-bold">
+                      <span className="mr-1 text-signal">
                         #{unit.number}
                       </span>
                       {unit.name}
                       {unit.custom && (
-                        <span className="ml-1.5 rounded border border-amber/40 px-1 font-mono text-[9px] text-amber">
+                        <span className="ml-1.5 rounded-full bg-amber/15 px-1.5 py-0.5 text-[10px] text-amber">
                           창설
                         </span>
                       )}
@@ -103,7 +121,7 @@ export default function UnitList({
                   <span className="mt-0.5 block truncate text-xs text-ink-dim">
                     {last ? hideUnitBlock(toDisplayText(last.content)) : unit.role}
                   </span>
-                  <span className="mt-1 block font-mono text-[10px] text-ink-faint">
+                  <span className="mt-0.5 block text-[10px] text-ink-faint">
                     {model?.label}
                   </span>
                 </span>

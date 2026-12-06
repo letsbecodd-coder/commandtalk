@@ -1,14 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Nunito } from "next/font/google";
+import { DEFAULT_THEME, THEME_BOOT_SCRIPT, THEMES } from "@/lib/theme";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+// 둥글둥글한 라틴·숫자 글꼴. 한글은 Pretendard/시스템 글꼴로 이어져요.
+const nunito = Nunito({
+  variable: "--font-nunito",
   subsets: ["latin"],
 });
 
@@ -18,8 +15,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#06090d",
-  colorScheme: "dark",
+  themeColor: THEMES[0].swatch[0],
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -29,8 +25,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ko"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      data-theme={DEFAULT_THEME}
+      // 저장된 테마를 아래 스크립트가 먼저 바꿔 놓기 때문에 속성 차이는 정상이에요
+      suppressHydrationWarning
+      className={`${nunito.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body className="h-full overflow-hidden font-sans">{children}</body>
     </html>
   );
