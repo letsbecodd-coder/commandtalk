@@ -4,7 +4,7 @@
  * - 다른 도메인(Supabase 등) 요청도 건드리지 않아요.
  * - 화면(HTML)은 네트워크 우선, 오프라인일 때만 마지막 화면을 보여줘요.
  */
-const CACHE = "commandtalk-v1";
+const CACHE = "commandtalk-v2";
 const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -38,7 +38,8 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res.ok) {
+          // 잠금 화면으로 돌려보낸 응답은 저장하지 않아요
+          if (res.ok && !res.redirected && url.pathname === "/") {
             const copy = res.clone();
             caches.open(CACHE).then((c) => c.put("/", copy));
           }

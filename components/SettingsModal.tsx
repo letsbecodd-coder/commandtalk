@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Cloud, Eye, EyeOff, KeyRound, Palette, ShieldAlert, Cpu, UserMinus } from "lucide-react";
+import { Check, Cloud, Eye, EyeOff, KeyRound, Lock, Palette, ShieldAlert, Cpu, UserMinus } from "lucide-react";
 import { boardUrlProblem, buildInstallSql, generateBoardSecret, isValidBoardSecret } from "@/lib/board-client";
 import { OP_LIMITS } from "@/lib/operations";
 import Modal from "./ui/Modal";
@@ -75,7 +75,18 @@ export default function SettingsModal({
       title="지휘 본부 설정"
       onClose={onClose}
       footer={
-        <div className="flex justify-end gap-2">
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={async () => {
+              if (!window.confirm("이 기기를 잠글까요? 다시 쓰려면 앱 비밀번호가 필요해요.")) return;
+              await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+              window.location.replace("/login");
+            }}
+            className="mr-auto flex items-center gap-1 rounded-full px-3 py-2.5 text-xs font-semibold text-ink-faint hover:text-ink"
+          >
+            <Lock className="h-3.5 w-3.5" /> 잠그기
+          </button>
           <button
             type="button"
             onClick={onClose}

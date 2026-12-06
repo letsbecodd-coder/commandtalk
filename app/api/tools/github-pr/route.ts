@@ -1,3 +1,4 @@
+import { requireSession } from "@/lib/auth";
 import {
   GitHubError,
   branchHead,
@@ -21,6 +22,10 @@ export const maxDuration = 60;
 const PR_FOOTER = "\n\n---\n🛠️ CommandTalk 공병대가 작성하고 지휘관이 승인해 생성한 PR입니다.";
 
 export async function POST(request: Request) {
+  // 앱 잠금: proxy에 더해 여기서도 한 번 더 확인
+  const locked = await requireSession(request);
+  if (locked) return locked;
+
   const token = request.headers.get(GITHUB_TOKEN_HEADER)?.trim();
   if (!token) return jsonError("GitHub 토큰이 없어요. 설정에서 입력하세요.", 401);
 

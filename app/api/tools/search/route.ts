@@ -1,3 +1,4 @@
+import { requireSession } from "@/lib/auth";
 import {
   SEARCH_KEY_HEADER,
   SEARCH_LIMITS,
@@ -51,6 +52,10 @@ function tavilyErrorMessage(status: number): string {
 }
 
 export async function POST(request: Request) {
+  // 앱 잠금: proxy에 더해 여기서도 한 번 더 확인
+  const locked = await requireSession(request);
+  if (locked) return locked;
+
   // 키는 이 요청을 처리하는 동안에만 쓰고, 저장하거나 로그로 남기지 않아요
   const apiKey = request.headers.get(SEARCH_KEY_HEADER)?.trim();
   if (!apiKey) return fail("검색 API 키가 없어요. 설정에서 입력하세요.", 401);
