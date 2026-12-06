@@ -1,0 +1,59 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { AssetState, Settings } from "./types";
+
+/** 모든 데이터는 이 브라우저의 localStorage에만 저장돼요. 서버로 보내지 않아요. */
+export const STORAGE_KEYS = {
+  settings: "commandtalk:settings",
+  histories: "commandtalk:histories",
+  assets: "commandtalk:assets",
+} as const;
+
+export const DEFAULT_SETTINGS: Settings = {
+  keys: { openai: "", gemini: "", anthropic: "", github: "", search: "" },
+  unitModels: {},
+};
+
+export const DEFAULT_ASSETS: AssetState = {
+  target: 70_000_000,
+  accounts: [
+    { id: "parking", name: "파킹통장", balance: 0 },
+    { id: "youth-savings", name: "청년미래적금", balance: 0 },
+    { id: "isa", name: "중개형 ISA", balance: 0 },
+  ],
+  updatedAt: null,
+};
+
+function readJSON<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as T;
+    // 저장된 값에 새 필드가 없을 수 있으니 기본값과 합쳐요 (객체일 때만)
+    if (fallback && typeof fallback === "object" && !Array.isArray(fallback)) {
+      return { ...fallback, ...parsed };
+    }
+    return parsed;
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * localStorage와 동기화되는 상태.
+ * 브라우저 전용 컴포넌트(use(browser()) 아래)에서만 쓰세요.
+ */
+export function usePersistentState<T>(key: string, fallback: T) {
+  const [value, setValue] = useState<T>(() => readJSON(key, fallback));
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // 저장 공간 부족이나 시크릿 모드 등: 메모리 상태만 유지
+    }
+  }, [key, value]);
+
+  return [value, setValue] as const;
+}

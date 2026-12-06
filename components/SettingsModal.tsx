@@ -1,0 +1,182 @@
+"use client";
+
+import { useState } from "react";
+import { Eye, EyeOff, KeyRound, ShieldAlert, Cpu } from "lucide-react";
+import Modal from "./ui/Modal";
+import { UNITS } from "@/lib/units";
+import {
+  DEFAULT_MODEL_BY_TIER,
+  MODELS,
+  PROVIDER_LABEL,
+  TIER_LABEL,
+  getModel,
+  resolveModelId,
+} from "@/lib/models";
+import type { ApiKeys, Provider, Settings } from "@/lib/types";
+
+const KEY_FIELDS: { key: keyof ApiKeys; label: string; hint: string }[] = [
+  { key: "anthropic", label: "ANTHROPIC_API_KEY", hint: "Claude 모델" },
+  { key: "openai", label: "OPENAI_API_KEY", hint: "GPT 모델" },
+  { key: "gemini", label: "GEMINI_API_KEY", hint: "Gemini 모델" },
+  { key: "github", label: "GITHUB_TOKEN", hint: "공병대 PR 생성 (4단계)" },
+  { key: "search", label: "검색 API 키", hint: "정찰대 웹검색 (3단계)" },
+];
+
+const PROVIDERS: Provider[] = ["anthropic", "openai", "gemini"];
+
+export default function SettingsModal({
+  settings,
+  onSave,
+  onClose,
+}: {
+  settings: Settings;
+  onSave: (next: Settings) => void;
+  onClose: () => void;
+}) {
+  const [draft, setDraft] = useState<Settings>(() => ({
+    keys: { ...settings.keys },
+    unitModels: Object.fromEntries(UNITS.map((u) => [u.id, resolveModelId(u, settings)])),
+  }));
+  const [visible, setVisible] = useState<Partial<Record<keyof ApiKeys, boolean>>>({});
+
+  const setKey = (k: keyof ApiKeys, v: string) =>
+    setDraft((d) => ({ ...d, keys: { ...d.keys, [k]: v.trim() } }));
+
+  const setModel = (unitId: string, modelId: string) =>
+    setDraft((d) => ({ ...d, unitModels: { ...d.unitModels, [unitId]: modelId } }));
+
+  return (
+    <Modal
+      title="지휘 본부 설정"
+      onClose={onClose}
+      footer={
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-line px-4 py-2 text-sm text-ink-dim hover:text-ink"
+          >
+            취소
+          </button>
+          <button
+            type="button"
+            onClick={() => onSave(draft)}
+            className="rounded-lg bg-signal px-4 py-2 text-sm font-semibold text-void hover:brightness-110"
+          >
+            저장
+          </button>
+        </div>
+      }
+    >
+      <section>
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <KeyRound className="h-4 w-4 text-signal" /> API 키 (BYOK)
+        </h3>
+        <p className="mt-2 flex gap-2 rounded-lg border border-amber/30 bg-amber/5 p-3 text-xs leading-relaxed text-amber">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            키는 이 브라우저의 localStorage에만 저장돼요. 요청할 때만 서버를 거쳐 각 제공자로
+            전달되고, 서버에 저장하거나 로그로 남기지 않아요. 다만 같은 브라우저에서 실행되는
+            스크립트는 localStorage를 읽을 수 있으니 공용 기기에서는 쓰지 마세요.
+          </span>
+        </p>
+
+        <div className="mt-3 space-y-3">
+          {KEY_FIELDS.map(({ key, label, hint }) => (
+            <label key={key} className="block">
+              <span className="flex items-baseline justify-between">
+                <span className="font-mono text-xs text-ink">{label}</span>
+                <span className="text-[11px] text-ink-faint">{hint}</span>
+              </span>
+              <span className="mt-1 flex items-center gap-1">
+                <input
+                  type={visible[key] ? "text" : "password"}
+                  value={draft.keys[key]}
+                  onChange={(e) => setKey(key, e.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="미입력"
+                  className="w-full min-w-0 rounded-lg border border-line bg-void px-3 py-2 font-mono text-base text-ink placeholder:text-ink-faint focus:border-signal/60 focus:outline-none md:text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setVisible((v) => ({ ...v, [key]: !v[key] }))}
+                  className="rounded-md p-2 text-ink-faint hover:text-ink"
+                  aria-label={visible[key] ? "키 숨기기" : "키 보기"}
+                >
+                  {visible[key] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </span>
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-6">
+        <div className="flex items-center justify-between">
+          <h3 className="flex items-center gap-2 text-sm font-semibold">
+            <Cpu className="h-4 w-4 text-signal" /> 부대별 모델
+          </h3>
+          <button
+            type="button"
+            onClick={() =>
+              setDraft((d) => ({
+                ...d,
+                unitModels: Object.fromEntries(
+                  UNITS.map((u) => [u.id, DEFAULT_MODEL_BY_TIER[u.defaultTier]]),
+                ),
+              }))
+            }
+            className="text-xs text-ink-dim underline-offset-2 hover:text-ink hover:underline"
+          >
+            기본값으로
+          </button>
+        </div>
+        <p className="mt-1 text-xs text-ink-faint">
+          라우팅병은 경량, 참모장·공병대는 고성능, 나머지는 표준 모델이 기본이에요.
+        </p>
+
+        <ul className="mt-3 divide-y divide-line rounded-lg border border-line">
+          {UNITS.map((unit) => {
+            const modelId = draft.unitModels[unit.id];
+            const model = getModel(modelId);
+            const missingKey = model && !draft.keys[model.provider];
+            return (
+              <li key={unit.id} className="flex flex-col gap-1.5 px-3 py-2.5 sm:flex-row sm:items-center">
+                <span className="min-w-0 flex-1 truncate text-sm">
+                  {unit.emoji} <span className="font-mono text-signal">#{unit.number}</span>{" "}
+                  {unit.callsign}
+                  <span className="ml-1.5 text-[11px] text-ink-faint">
+                    기본 {TIER_LABEL[unit.defaultTier]}
+                  </span>
+                </span>
+                <span className="flex items-center gap-2">
+                  {missingKey && (
+                    <span className="text-[11px] text-amber">
+                      {PROVIDER_LABEL[model.provider]} 키 필요
+                    </span>
+                  )}
+                  <select
+                    value={modelId}
+                    onChange={(e) => setModel(unit.id, e.target.value)}
+                    className="w-full rounded-md border border-line bg-void px-2 py-1.5 text-base text-ink focus:border-signal/60 focus:outline-none sm:w-52 md:text-sm"
+                  >
+                    {PROVIDERS.map((p) => (
+                      <optgroup key={p} label={PROVIDER_LABEL[p]}>
+                        {MODELS.filter((m) => m.provider === p).map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.label} · {TIER_LABEL[m.tier]}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </Modal>
+  );
+}

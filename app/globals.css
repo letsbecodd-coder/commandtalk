@@ -1,26 +1,54 @@
 @import "tailwindcss";
 
+/* 전술 지휘실 테마 — 다크 모드 전용 */
+@theme {
+  --color-void: #06090d;
+  --color-panel: #0b1117;
+  --color-panel-2: #101922;
+  --color-line: #1b2733;
+  --color-line-strong: #2a3a4a;
+  --color-ink: #d7e2ea;
+  --color-ink-dim: #8297a8;
+  --color-ink-faint: #52667a;
+  --color-signal: #3ddc84;
+  --color-signal-dim: #1f6b45;
+  --color-amber: #f5b942;
+  --color-alert: #ff5d5d;
+  --font-sans: var(--font-geist-sans), "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "Consolas", monospace;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  height: 100%;
+  background: var(--color-void);
+  color: var(--color-ink);
+}
+
+/* 지휘실 격자 배경 */
+.tactical-grid {
+  background-image:
+    linear-gradient(to right, rgb(61 220 132 / 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(61 220 132 / 0.035) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* 얇은 스크롤바 */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+/* 숫자 입력 화살표 숨김 */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
 }

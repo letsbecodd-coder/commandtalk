@@ -1,0 +1,70 @@
+export type Provider = "anthropic" | "openai" | "gemini";
+
+/** 모델 등급: 비용 설계의 기준 (light = 라우팅, standard = 일반 부대, heavy = 참모장·공병대) */
+export type ModelTier = "light" | "standard" | "heavy";
+
+export type UnitTool = "search" | "github";
+
+export interface Unit {
+  id: string;
+  number: number;
+  emoji: string;
+  /** 방 이름 (예: 철학·본질-사유실) */
+  name: string;
+  /** 짧은 직함 (예: 사유실) */
+  callsign: string;
+  /** 목록에 보이는 한 줄 설명 */
+  role: string;
+  /** 2단계에서 /api/chat에 전달할 시스템 프롬프트 */
+  systemPrompt: string;
+  defaultTier: ModelTier;
+  tools: UnitTool[];
+  /** 보고에 출처 필수 (없으면 참모장이 반려) */
+  requiresSources?: boolean;
+  /** 투자·자산 관련: "참고용" 표시 */
+  financeDisclaimer?: boolean;
+  /** 방 상단에 띄울 특수 패널 */
+  panel?: "assets";
+}
+
+export interface ModelOption {
+  id: string;
+  label: string;
+  provider: Provider;
+  tier: ModelTier;
+  /** 100만 토큰당 USD (입력/출력). 비용 표시용 */
+  price?: { input: number; output: number };
+}
+
+export interface ApiKeys {
+  openai: string;
+  gemini: string;
+  anthropic: string;
+  github: string;
+  search: string;
+}
+
+export interface Settings {
+  keys: ApiKeys;
+  /** 부대 id → 모델 id. 없으면 부대 기본 등급의 기본 모델 사용 */
+  unitModels: Record<string, string>;
+}
+
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant" | "system";
+  content: string;
+  createdAt: number;
+}
+
+export interface AssetAccount {
+  id: string;
+  name: string;
+  balance: number;
+}
+
+export interface AssetState {
+  target: number;
+  accounts: AssetAccount[];
+  updatedAt: number | null;
+}
