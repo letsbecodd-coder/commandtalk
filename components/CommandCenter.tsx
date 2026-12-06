@@ -8,6 +8,7 @@ import ChatRoom from "./ChatRoom";
 import SettingsModal from "./SettingsModal";
 import OperationBoard from "./OperationBoard";
 import FeedbackModal from "./FeedbackModal";
+import CostModal from "./CostModal";
 import type { FeedbackMemo } from "@/lib/feedback";
 import { useOperations } from "@/lib/use-operations";
 import { useWakeLock } from "@/lib/use-wake-lock";
@@ -46,6 +47,7 @@ export default function CommandCenter() {
   // 불편 메모함 (AI 호출 없음)
   const [feedback, setFeedback] = usePersistentState<FeedbackMemo[]>(STORAGE_KEYS.feedback, []);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [costOpen, setCostOpen] = useState(false);
   // 모바일 채팅 화면에서 ☰로 여는 팀 목록 드로어
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -129,6 +131,10 @@ export default function CommandCenter() {
         setFeedbackOpen(true);
       }}
       openFeedback={feedback.filter((m) => !m.done).length}
+      onOpenCost={() => {
+        setDrawerOpen(false);
+        setCostOpen(true);
+      }}
       theme={theme}
       onThemeChange={setTheme}
     />
@@ -194,6 +200,8 @@ export default function CommandCenter() {
           <EmptyState />
         )}
       </main>
+
+      {costOpen && <CostModal units={units} onClose={() => setCostOpen(false)} />}
 
       {feedbackOpen && (
         <FeedbackModal

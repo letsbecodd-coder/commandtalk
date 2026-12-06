@@ -6,6 +6,7 @@ import { boardUrlProblem, buildInstallSql, generateBoardSecret, isValidBoardSecr
 import { OP_LIMITS } from "@/lib/operations";
 import Modal from "./ui/Modal";
 import InstallCard from "./pwa/InstallCard";
+import BackupCard from "./BackupCard";
 import { THEMES, type ThemeId } from "@/lib/theme";
 
 import {
@@ -152,6 +153,8 @@ export default function SettingsModal({
       </section>
 
       <InstallCard />
+
+      <BackupCard />
 
       <section className="mt-6">
         <h3 className="flex items-center gap-2 text-sm font-semibold">

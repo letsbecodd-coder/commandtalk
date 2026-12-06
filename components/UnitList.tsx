@@ -6,6 +6,8 @@ import { toDisplayText } from "@/lib/pr-protocol";
 import { hideUnitBlock } from "@/lib/custom-units";
 import { getModel, resolveModelId } from "@/lib/models";
 import { formatTime } from "@/lib/format";
+import { useUsage } from "@/lib/use-usage";
+import { formatUsd, summarize } from "@/lib/usage";
 import type { ChatMessage, Settings, Unit } from "@/lib/types";
 
 interface Props {
@@ -18,6 +20,7 @@ interface Props {
   /** 불편 메모함 열기 + 아직 안 고친 메모 수 */
   onOpenFeedback: () => void;
   openFeedback: number;
+  onOpenCost: () => void;
   /** 진행 중인 프로젝트 수 (프로젝트 보드 배지) */
   runningOps: number;
   theme: ThemeId;
@@ -33,10 +36,12 @@ export default function UnitList({
   onOpenSettings,
   onOpenFeedback,
   openFeedback,
+  onOpenCost,
   runningOps,
   theme,
   onThemeChange,
 }: Props) {
+  const usage = summarize(useUsage());
   const keyCount = Object.values(settings.keys).filter(Boolean).length;
   const themeIndex = Math.max(0, THEMES.findIndex((t) => t.id === theme));
   const nextTheme = THEMES[(themeIndex + 1) % THEMES.length];
@@ -100,6 +105,21 @@ export default function UnitList({
         >
           {keyCount ? `🔑 키 ${keyCount}/5` : "🔑 키를 넣어 주세요"}
         </span>
+        <button
+          type="button"
+          onClick={onOpenCost}
+          className={`rounded-full px-2.5 py-1 ${
+            usage.ratio >= 1
+              ? "bg-alert/15 text-alert"
+              : usage.ratio >= 0.8
+                ? "bg-amber/15 text-amber"
+                : "bg-panel-2 text-ink-dim hover:text-ink"
+          }`}
+          aria-label="AI 비용 보기"
+        >
+          💸 이번 달 {formatUsd(usage.month)}
+          {usage.budget > 0 && ` / ${formatUsd(usage.budget)}`}
+        </button>
       </div>
 
       <ul className="thin-scroll min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">

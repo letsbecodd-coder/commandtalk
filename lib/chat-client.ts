@@ -1,6 +1,8 @@
 "use client";
 
 import { KEY_HEADER, type ChatRequest, type ChatStreamEvent } from "./chat-protocol";
+import { estimateCostUsd } from "./models";
+import { budgetBlock, recordUsage } from "./usage";
 import { SEARCH_KEY_HEADER, type SearchRequest, type SearchResponse } from "./search-protocol";
 
 /** /api/tools/search 호출 */
@@ -27,6 +29,21 @@ export function hasCitations(text: string): boolean {
 
 /** /api/chat에 요청하고 NDJSON 이벤트를 하나씩 돌려줘요. */
 export async function* streamChat(
+  body: ChatRequest,
+  apiKey: string,
+  signal: AbortSignal,
+): AsyncGenerator<ChatStreamEvent> {
+  // 월 예산을 다 썼으면 호출하지 않아요
+  const blocked = budgetBlock();
+  if (blocked) throw new Error(blocked);
+  for await (const event of readStream(body, apiKey, signal)) {
+    // 비용 장부에 기록 (대화 기록을 지워도 남아요)
+    if (event.type === "usage") recordUsage(body.unitId, estimateCostUsd(event.model, event));
+    yield event;
+  }
+}
+
+async function* readStream(
   body: ChatRequest,
   apiKey: string,
   signal: AbortSignal,
