@@ -11,9 +11,9 @@ export interface Unit {
   id: string;
   number: number;
   emoji: string;
-  /** 방 이름 (예: 철학·본질-사유실) */
+  /** 방 이름 (예: 숏폼·콘텐츠-제작소) */
   name: string;
-  /** 짧은 직함 (예: 사유실) */
+  /** 짧은 직함 (예: 제작소) */
   callsign: string;
   /** 목록에 보이는 한 줄 설명 */
   role: string;
