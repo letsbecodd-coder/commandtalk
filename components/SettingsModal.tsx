@@ -36,6 +36,7 @@ export default function SettingsModal({
   const [draft, setDraft] = useState<Settings>(() => ({
     keys: { ...settings.keys },
     unitModels: Object.fromEntries(UNITS.map((u) => [u.id, resolveModelId(u, settings)])),
+    githubRepo: settings.githubRepo ?? "",
   }));
   const [visible, setVisible] = useState<Partial<Record<keyof ApiKeys, boolean>>>({});
 
@@ -111,6 +112,21 @@ export default function SettingsModal({
           ))}
         </div>
       </section>
+
+      <label className="mt-3 block">
+        <span className="flex items-baseline justify-between">
+          <span className="font-mono text-xs text-ink">GitHub 저장소</span>
+          <span className="text-[11px] text-ink-faint">공병대 PR 대상 · 테스트용 권장</span>
+        </span>
+        <input
+          value={draft.githubRepo}
+          onChange={(e) => setDraft((d) => ({ ...d, githubRepo: e.target.value.trim() }))}
+          placeholder="owner/repo"
+          autoComplete="off"
+          spellCheck={false}
+          className="mt-1 w-full rounded-lg border border-line bg-void px-3 py-2 font-mono text-base text-ink placeholder:text-ink-faint focus:border-signal/60 focus:outline-none md:text-sm"
+        />
+      </label>
 
       <section className="mt-6">
         <div className="flex items-center justify-between">

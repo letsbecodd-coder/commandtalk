@@ -1,6 +1,6 @@
 import type { SearchSource } from "./search-protocol";
 
-export type Provider ="anthropic" | "openai" | "gemini";
+export type Provider = "anthropic" | "openai" | "gemini";
 
 /** 모델 등급: 비용 설계의 기준 (light = 라우팅, standard = 일반 부대, heavy = 참모장·공병대) */
 export type ModelTier = "light" | "standard" | "heavy";
@@ -26,7 +26,7 @@ export interface Unit {
   /** 투자·자산 관련: "참고용" 표시 */
   financeDisclaimer?: boolean;
   /** 방 상단에 띄울 특수 패널 */
-  panel?: "assets";
+  panel?: "assets" | "performance";
 }
 
 export interface ModelOption {
@@ -50,6 +50,8 @@ export interface Settings {
   keys: ApiKeys;
   /** 부대 id → 모델 id. 없으면 부대 기본 등급의 기본 모델 사용 */
   unitModels: Record<string, string>;
+  /** 공병대가 PR을 올릴 저장소 (owner/repo). 테스트용 저장소를 권장 */
+  githubRepo: string;
 }
 
 export interface ChatMessage {
@@ -68,8 +70,17 @@ export interface ChatMessage {
     sources?: SearchSource[];
     /** 출처가 필요한 부대인데 답변에 출처 표시가 없음 (참모장 반려 대상) */
     sourcesMissing?: boolean;
+    /** 공병대 PR 제안의 승인 상태 */
+    pr?: PrState;
   };
 }
+
+export type PrState =
+  | { status: "pending" }
+  | { status: "creating" }
+  | { status: "created"; url: string; number: number; branch: string }
+  | { status: "failed"; error: string }
+  | { status: "dismissed" };
 
 export interface AssetAccount {
   id: string;
@@ -82,3 +93,30 @@ export interface AssetState {
   accounts: AssetAccount[];
   updatedAt: number | null;
 }
+
+/** #9 분석관 성과 보드 항목 (지휘관이 직접 입력) */
+export type PerformanceKind = "content" | "game";
+
+export interface PerformanceItem {
+  id: string;
+  kind: PerformanceKind;
+  title: string;
+  /** 콘텐츠: 쇼츠·릴스·스레드 등 / 게임: 웹·모바일 등 */
+  platform: string;
+  /** 게시·출시일 (YYYY-MM-DD) */
+  date: string;
+  /** 콘텐츠: 조회수, 좋아요, 댓글, 저장·공유, 평균 시청 지속률(%) / 게임: 플레이 수, 평균 플레이(분), 재방문율(%) */
+  metrics: Partial<Record<MetricKey, number>>;
+  memo: string;
+  updatedAt: number;
+}
+
+export type MetricKey =
+  | "views"
+  | "likes"
+  | "comments"
+  | "shares"
+  | "retention"
+  | "plays"
+  | "avgMinutes"
+  | "returnRate";

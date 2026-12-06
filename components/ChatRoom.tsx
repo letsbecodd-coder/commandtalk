@@ -5,20 +5,32 @@ import { ArrowLeft, GitPullRequest, Search, Trash2 } from "lucide-react";
 import MessageBubble from "./MessageBubble";
 import ChatInput from "./ChatInput";
 import AssetDashboard from "./AssetDashboard";
+import PerformanceBoard from "./PerformanceBoard";
+import PrApprovalCard from "./PrApprovalCard";
 import { estimateCostUsd, getModel, PROVIDER_LABEL, resolveModelId } from "@/lib/models";
 import { hasCitations, searchWeb, streamChat } from "@/lib/chat-client";
 import { LIMITS, type ChatStreamEvent } from "@/lib/chat-protocol";
 import { buildSearchContext, type SearchSource } from "@/lib/search-protocol";
 import { DEFAULT_ASSETS, STORAGE_KEYS, readJSON } from "@/lib/storage";
 import { formatWon } from "@/lib/format";
-import type { AssetState, ChatMessage, Settings, Unit } from "@/lib/types";
+import { buildPerformanceContext } from "@/lib/performance";
+import { parsePrProposal } from "@/lib/pr-protocol";
+import type { AssetState, ChatMessage, PerformanceItem, Settings, Unit } from "@/lib/types";
 
 function systemMessage(content: string): ChatMessage {
   return { id: crypto.randomUUID(), role: "system", content, createdAt: Date.now() };
 }
 
-/** 방별 추가 맥락: 재무관에게는 지휘관이 입력한 현재 잔고를 알려줘요 */
-function buildContext(unit: Unit): string | undefined {
+/** 방별 추가 맥락: 재무관은 잔고, 분석관은 성과 보드, 공병대는 대상 저장소 */
+function buildContext(unit: Unit, settings: Settings): string | undefined {
+  if (unit.panel === "performance") {
+    return buildPerformanceContext(readJSON<PerformanceItem[]>(STORAGE_KEYS.performance, []));
+  }
+  if (unit.tools.includes("github")) {
+    return settings.githubRepo
+      ? `[PR 대상 저장소] ${settings.githubRepo}`
+      : "[PR 대상 저장소] 아직 설정되지 않음. PR 형식으로 제안은 하되, 지휘관에게 설정에서 저장소를 입력하라고 안내하세요.";
+  }
   if (unit.panel !== "assets") return undefined;
   const assets = readJSON<AssetState>(STORAGE_KEYS.assets, DEFAULT_ASSETS);
   const total = assets.accounts.reduce((s, a) => s + a.balance, 0);
@@ -38,6 +50,7 @@ interface Props {
   settings: Settings;
   onBack: () => void;
   onSend: (message: ChatMessage) => void;
+  onUpdate: (messageId: string, patch: (m: ChatMessage) => ChatMessage) => void;
   onClear: () => void;
 }
 
@@ -47,6 +60,7 @@ export default function ChatRoom({
   settings,
   onBack,
   onSend,
+  onUpdate,
   onClear,
 }: Props) {
   const model = getModel(resolveModelId(unit, settings));
@@ -124,7 +138,7 @@ export default function ChatRoom({
 
     // 2) 모델 응답 스트리밍
     setStreaming({ text: "", startedAt });
-    const context = [buildContext(unit), searchContext].filter(Boolean).join("\n\n") || undefined;
+    const context = [buildContext(unit, settings), searchContext].filter(Boolean).join("\n\n") || undefined;
 
     let reply = "";
     let usage: Extract<ChatStreamEvent, { type: "usage" }> | null = null;
@@ -158,6 +172,11 @@ export default function ChatRoom({
     const sourceMeta = {
       sources,
       sourcesMissing: unit.requiresSources && !stopped ? !hasCitations(reply) : undefined,
+      // 공병대가 PR 형식으로 답하면 승인 대기 카드를 띄워요
+      pr:
+        unit.tools.includes("github") && !stopped && parsePrProposal(reply)
+          ? ({ status: "pending" } as const)
+          : undefined,
     };
     if (reply) {
       onSend({
@@ -236,6 +255,7 @@ export default function ChatRoom({
 
       <div className="thin-scroll min-h-0 flex-1 overflow-y-auto">
         {unit.panel === "assets" && <AssetDashboard />}
+        {unit.panel === "performance" && <PerformanceBoard />}
 
         <div className="mx-auto flex max-w-3xl flex-col gap-3 px-3 py-4 md:px-6">
           {unit.financeDisclaimer && (
@@ -250,7 +270,24 @@ export default function ChatRoom({
               <span className="text-xs">첫 명령을 하달하세요.</span>
             </p>
           ) : (
-            messages.map((m) => <MessageBubble key={m.id} message={m} unit={unit} />)
+            messages.map((m) => (
+              <div key={m.id} className="flex flex-col gap-2">
+                <MessageBubble message={m} unit={unit} />
+                {m.meta?.pr && (
+                  <PrApprovalCard
+                    message={m}
+                    repo={settings.githubRepo}
+                    token={settings.keys.github}
+                    onUpdate={(pr) =>
+                      onUpdate(m.id, (prev) => ({
+                        ...prev,
+                        meta: prev.meta ? { ...prev.meta, pr } : prev.meta,
+                      }))
+                    }
+                  />
+                )}
+              </div>
+            ))
           )}
           {streaming && (
             <MessageBubble

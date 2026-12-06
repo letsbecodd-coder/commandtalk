@@ -8,11 +8,13 @@ export const STORAGE_KEYS = {
   settings: "commandtalk:settings",
   histories: "commandtalk:histories",
   assets: "commandtalk:assets",
+  performance: "commandtalk:performance",
 } as const;
 
 export const DEFAULT_SETTINGS: Settings = {
   keys: { openai: "", gemini: "", anthropic: "", github: "", search: "" },
   unitModels: {},
+  githubRepo: "",
 };
 
 export const DEFAULT_ASSETS: AssetState = {

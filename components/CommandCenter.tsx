@@ -67,6 +67,16 @@ export default function CommandCenter() {
     [setHistories],
   );
 
+  const updateMessage = useCallback(
+    (unitId: string, messageId: string, patch: (m: ChatMessage) => ChatMessage) => {
+      setHistories((prev) => ({
+        ...prev,
+        [unitId]: (prev[unitId] ?? []).map((m) => (m.id === messageId ? patch(m) : m)),
+      }));
+    },
+    [setHistories],
+  );
+
   const clearHistory = useCallback(
     (unitId: string) => {
       setHistories((prev) => {
@@ -107,6 +117,7 @@ export default function CommandCenter() {
             settings={settings}
             onBack={closeUnit}
             onSend={(m) => appendMessage(activeUnit.id, m)}
+            onUpdate={(id, patch) => updateMessage(activeUnit.id, id, patch)}
             onClear={() => clearHistory(activeUnit.id)}
           />
         ) : (
