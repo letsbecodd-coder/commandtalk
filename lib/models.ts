@@ -1,17 +1,19 @@
 import type { ModelOption, ModelTier, Provider, Settings, Unit } from "./types";
 
 /**
- * 선택 가능한 모델 목록.
- * OpenAI·Gemini 모델 id는 2단계 연동 때 각 제공자 문서로 다시 확인할 예정이에요.
+ * 선택 가능한 모델 목록 (2026-12 기준, 각 제공자 문서에서 확인).
+ * price: 100만 토큰당 USD. Gemini는 문서에 가격이 없어 비워 뒀어요(토큰 수만 표시).
  */
 export const MODELS: ModelOption[] = [
   { id: "claude-opus-5-5", label: "Claude Opus 5.5", provider: "anthropic", tier: "heavy", price: { input: 4, output: 20 } },
   { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5", provider: "anthropic", tier: "standard", price: { input: 2, output: 10 } },
   { id: "claude-haiku-5-5", label: "Claude Haiku 5.5", provider: "anthropic", tier: "light", price: { input: 0.1, output: 0.5 } },
-  { id: "gpt-5", label: "GPT-5", provider: "openai", tier: "heavy" },
-  { id: "gpt-5-mini", label: "GPT-5 mini", provider: "openai", tier: "light" },
-  { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro", provider: "gemini", tier: "heavy" },
-  { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash", provider: "gemini", tier: "light" },
+  { id: "gpt-6.2-astra", label: "GPT-6.2 Astra", provider: "openai", tier: "heavy", price: { input: 8, output: 40 } },
+  { id: "gpt-6.2-sol", label: "GPT-6.2 Sol", provider: "openai", tier: "standard", price: { input: 2, output: 10 } },
+  { id: "gpt-6-luna", label: "GPT-6 Luna", provider: "openai", tier: "light", price: { input: 0.1, output: 0.5 } },
+  { id: "gemini-4-carbon", label: "Gemini 4 Carbon", provider: "gemini", tier: "heavy" },
+  { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen", provider: "gemini", tier: "standard" },
+  { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite", provider: "gemini", tier: "light" },
 ];
 
 /** 등급별 기본 모델: 라우팅은 경량, 일반 부대는 표준, 참모장·공병대는 고성능 */
@@ -19,6 +21,13 @@ export const DEFAULT_MODEL_BY_TIER: Record<ModelTier, string> = {
   light: "claude-haiku-5-5",
   standard: "claude-sonnet-5-5",
   heavy: "claude-opus-5-5",
+};
+
+/** 등급별 추론 노력(Claude effort). 비용 설계: 라우팅은 가볍게, 나머지는 중간 */
+export const EFFORT_BY_TIER: Record<ModelTier, "low" | "medium" | "high"> = {
+  light: "low",
+  standard: "medium",
+  heavy: "medium",
 };
 
 export const PROVIDER_LABEL: Record<Provider, string> = {
@@ -40,4 +49,23 @@ export function getModel(id: string): ModelOption | undefined {
 export function resolveModelId(unit: Unit, settings: Settings): string {
   const chosen = settings.unitModels[unit.id];
   return chosen && getModel(chosen) ? chosen : DEFAULT_MODEL_BY_TIER[unit.defaultTier];
+}
+
+export interface TokenUsage {
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+}
+
+/**
+ * 예상 비용(USD). 가격을 모르는 모델은 null.
+ * 캐시 읽기는 입력 단가의 0.1배, 캐시 쓰기는 1.25배로 계산해요(Claude 기준, 다른 제공자는 근사치).
+ */
+export function estimateCostUsd(modelId: string, u: TokenUsage): number | null {
+  const price = getModel(modelId)?.price;
+  if (!price) return null;
+  const input =
+    u.inputTokens + u.cacheReadTokens * 0.1 + u.cacheWriteTokens * 1.25;
+  return (input * price.input + u.outputTokens * price.output) / 1_000_000;
 }

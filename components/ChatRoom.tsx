@@ -1,12 +1,35 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, GitPullRequest, Search, Trash2 } from "lucide-react";
 import MessageBubble from "./MessageBubble";
 import ChatInput from "./ChatInput";
 import AssetDashboard from "./AssetDashboard";
-import { getModel, PROVIDER_LABEL, resolveModelId } from "@/lib/models";
-import type { ChatMessage, Settings, Unit } from "@/lib/types";
+import { estimateCostUsd, getModel, PROVIDER_LABEL, resolveModelId } from "@/lib/models";
+import { streamChat } from "@/lib/chat-client";
+import { LIMITS, type ChatStreamEvent } from "@/lib/chat-protocol";
+import { DEFAULT_ASSETS, STORAGE_KEYS, readJSON } from "@/lib/storage";
+import { formatWon } from "@/lib/format";
+import type { AssetState, ChatMessage, Settings, Unit } from "@/lib/types";
+
+function systemMessage(content: string): ChatMessage {
+  return { id: crypto.randomUUID(), role: "system", content, createdAt: Date.now() };
+}
+
+/** 방별 추가 맥락: 재무관에게는 지휘관이 입력한 현재 잔고를 알려줘요 */
+function buildContext(unit: Unit): string | undefined {
+  if (unit.panel !== "assets") return undefined;
+  const assets = readJSON<AssetState>(STORAGE_KEYS.assets, DEFAULT_ASSETS);
+  const total = assets.accounts.reduce((s, a) => s + a.balance, 0);
+  const pct = assets.target > 0 ? ((total / assets.target) * 100).toFixed(1) : "0";
+  const lines = assets.accounts.map((a) => `- ${a.name}: ${formatWon(a.balance)}`);
+  return [
+    "[지휘관이 입력한 현재 잔고]",
+    `목표: ${formatWon(assets.target)}`,
+    ...lines,
+    `합계: ${formatWon(total)} (달성률 ${pct}%)`,
+  ].join("\n");
+}
 
 interface Props {
   unit: Unit;
@@ -28,25 +51,91 @@ export default function ChatRoom({
   const model = getModel(resolveModelId(unit, settings));
   const hasKey = model ? Boolean(settings.keys[model.provider]) : false;
   const bottomRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const [streaming, setStreaming] = useState<{ text: string; startedAt: number } | null>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
-  }, [messages.length]);
+  }, [messages.length, streaming?.text]);
 
-  function handleSend(text: string) {
-    onSend({
+  // 방을 떠나면 진행 중인 응답을 중단 (받은 부분까지는 저장돼요)
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  async function handleSend(text: string) {
+    const userMessage: ChatMessage = {
       id: crypto.randomUUID(),
       role: "user",
       content: text,
       createdAt: Date.now(),
-    });
-    // 1단계: API 연동 전이라 수신 확인만 표시해요. 2단계에서 /api/chat 스트리밍으로 교체.
-    onSend({
-      id: crypto.randomUUID(),
-      role: "system",
-      content: `📡 ${unit.callsign} 수신 확인. 응답 기능은 2단계(API 연동)에서 활성화됩니다.`,
-      createdAt: Date.now(),
-    });
+    };
+    onSend(userMessage);
+
+    if (!model) return;
+    const apiKey = settings.keys[model.provider];
+    if (!apiKey) {
+      onSend(systemMessage(`🔑 ${PROVIDER_LABEL[model.provider]} API 키가 없어요. ⚙️ 설정에서 입력하세요.`));
+      return;
+    }
+
+    const history = [...messages, userMessage]
+      .filter((m) => m.role !== "system")
+      .slice(-LIMITS.historyMessages)
+      .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const startedAt = Date.now();
+    setStreaming({ text: "", startedAt });
+
+    let reply = "";
+    let usage: Extract<ChatStreamEvent, { type: "usage" }> | null = null;
+    const notices: string[] = [];
+    let error: string | null = null;
+
+    try {
+      const events = streamChat(
+        { unitId: unit.id, modelId: model.id, messages: history, context: buildContext(unit) },
+        apiKey,
+        controller.signal,
+      );
+      for await (const event of events) {
+        if (event.type === "text") {
+          reply += event.text;
+          setStreaming({ text: reply, startedAt });
+        } else if (event.type === "usage") usage = event;
+        else if (event.type === "notice") notices.push(event.text);
+        else if (event.type === "error") error = event.message;
+      }
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        error = err instanceof Error ? err.message : "알 수 없는 오류가 발생했어요.";
+      }
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+      setStreaming(null);
+    }
+
+    const stopped = controller.signal.aborted;
+    if (reply) {
+      onSend({
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: reply,
+        createdAt: startedAt,
+        meta: usage
+          ? {
+              modelId: usage.model,
+              inputTokens: usage.inputTokens + usage.cacheReadTokens + usage.cacheWriteTokens,
+              outputTokens: usage.outputTokens,
+              costUsd: estimateCostUsd(usage.model, usage),
+              stopped,
+            }
+          : { modelId: model.id, inputTokens: 0, outputTokens: 0, costUsd: null, stopped },
+      });
+    }
+    for (const notice of notices) onSend(systemMessage(`ℹ️ ${notice}`));
+    if (stopped) onSend(systemMessage("⏹ 응답을 중단했어요."));
+    if (error) onSend(systemMessage(`⚠️ ${error}`));
   }
 
   function handleClear() {
@@ -110,7 +199,7 @@ export default function ChatRoom({
               투자·자산 관련 답변은 참고용이에요. 최종 결정은 지휘관이 합니다.
             </p>
           )}
-          {messages.length === 0 ? (
+          {messages.length === 0 && !streaming ? (
             <p className="py-10 text-center text-sm text-ink-faint">
               {unit.role}
               <br />
@@ -119,11 +208,28 @@ export default function ChatRoom({
           ) : (
             messages.map((m) => <MessageBubble key={m.id} message={m} unit={unit} />)
           )}
+          {streaming && (
+            <MessageBubble
+              unit={unit}
+              streaming
+              message={{
+                id: "streaming",
+                role: "assistant",
+                content: streaming.text,
+                createdAt: streaming.startedAt,
+              }}
+            />
+          )}
           <div ref={bottomRef} />
         </div>
       </div>
 
-      <ChatInput placeholder={`${unit.callsign}에 명령 하달…`} onSend={handleSend} />
+      <ChatInput
+        placeholder={`${unit.callsign}에 명령 하달…`}
+        onSend={handleSend}
+        busy={streaming !== null}
+        onStop={() => abortRef.current?.abort()}
+      />
     </div>
   );
 }

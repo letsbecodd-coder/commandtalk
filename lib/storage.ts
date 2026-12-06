@@ -25,7 +25,7 @@ export const DEFAULT_ASSETS: AssetState = {
   updatedAt: null,
 };
 
-function readJSON<T>(key: string, fallback: T): T {
+export function readJSON<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return fallback;

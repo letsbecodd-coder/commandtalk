@@ -1,0 +1,36 @@
+"use client";
+
+import { KEY_HEADER, type ChatRequest, type ChatStreamEvent } from "./chat-protocol";
+
+/** /api/chat에 요청하고 NDJSON 이벤트를 하나씩 돌려줘요. */
+export async function* streamChat(
+  body: ChatRequest,
+  apiKey: string,
+  signal: AbortSignal,
+): AsyncGenerator<ChatStreamEvent> {
+  const res = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json", [KEY_HEADER]: apiKey },
+    body: JSON.stringify(body),
+    signal,
+  });
+
+  if (!res.ok || !res.body) {
+    const data = (await res.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(data?.error ?? `서버 오류 (${res.status})`);
+  }
+
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += value;
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    for (const line of lines) {
+      if (line.trim()) yield JSON.parse(line) as ChatStreamEvent;
+    }
+  }
+  if (buffer.trim()) yield JSON.parse(buffer) as ChatStreamEvent;
+}

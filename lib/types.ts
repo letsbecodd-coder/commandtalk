@@ -55,6 +55,14 @@ export interface ChatMessage {
   role: "user" | "assistant" | "system";
   content: string;
   createdAt: number;
+  /** 응답 메타데이터: 사용 모델, 토큰, 예상 비용 */
+  meta?: {
+    modelId: string;
+    inputTokens: number;
+    outputTokens: number;
+    costUsd: number | null;
+    stopped?: boolean;
+  };
 }
 
 export interface AssetAccount {
