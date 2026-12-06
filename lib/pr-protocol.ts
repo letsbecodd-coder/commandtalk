@@ -9,12 +9,16 @@ export interface PrProposal {
 /** 브라우저 → /api/tools/github-pr. 토큰은 x-github-token 헤더로 보내요. */
 export interface PrRequest extends PrProposal {
   repo: string;
+  /** 있으면 새 PR 대신 이 브랜치(열린 PR)에 커밋을 추가 */
+  updateBranch?: string;
 }
 
 export interface PrResult {
   url: string;
   number: number;
   branch: string;
+  /** 기존 PR에 커밋을 추가했으면 true */
+  updated: boolean;
 }
 
 export const GITHUB_TOKEN_HEADER = "x-github-token";
@@ -97,4 +101,27 @@ export function validateProposal(p: PrProposal): string | null {
   const total = p.files.reduce((s, f) => s + new TextEncoder().encode(f.content).length, 0);
   if (total > PR_LIMITS.maxTotalBytes) return "파일 크기 합계가 너무 커요 (500KB 초과).";
   return null;
+}
+
+const prBlockRe = () => /```pr[ \t]*\r?\n[\s\S]*?\r?\n```/g;
+const fileBlockRe = () => /```file:([^\r\n`]+)\r?\n([\s\S]*?)\r?\n```/g;
+
+/**
+ * 채팅 화면용: 코드는 숨기고 파일 이름·줄 수만 보여줘요.
+ * 스트리밍 중 아직 닫히지 않은 블록은 "작성 중"으로 표시해요.
+ */
+export function toDisplayText(text: string): string {
+  let out = text
+    .replace(prBlockRe(), "")
+    .replace(fileBlockRe(), (_, path: string, body: string) => `📄 ${path.trim()} · ${body.split("\n").length}줄`);
+  const open = /```(pr|file:([^\r\n`]*))/.exec(out);
+  if (open) {
+    out = out.slice(0, open.index) + (open[1] === "pr" ? "📋 PR 정리 중…" : `📄 ${open[2].trim()} 작성 중…`);
+  }
+  return out.replace(/\n{3,}/g, "\n\n").trim();
+}
+
+/** 다음 요청의 대화 기록용: 코드 본문을 빼서 토큰을 아껴요 (현재 코드는 저장소에서 따로 읽어요) */
+export function toHistoryText(text: string): string {
+  return text.replace(fileBlockRe(), (_, path: string) => `[파일 ${path.trim()} — 저장소에 제출, 내용 생략]`);
 }

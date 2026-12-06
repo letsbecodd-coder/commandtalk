@@ -1,5 +1,6 @@
 import { formatCostKrw, formatTime, formatTokens } from "@/lib/format";
 import { getModel } from "@/lib/models";
+import { toDisplayText } from "@/lib/pr-protocol";
 import type { ChatMessage, Unit } from "@/lib/types";
 
 export default function MessageBubble({
@@ -50,7 +51,8 @@ export default function MessageBubble({
               </span>
             ) : (
               <>
-                {message.content}
+                {/* 공병대: 코드는 접고 보고만 보여줘요 (코드는 PR 카드·저장소에) */}
+                {!mine && unit.tools.includes("github") ? toDisplayText(message.content) : message.content}
                 {streaming && (
                   <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-signal align-middle" />
                 )}

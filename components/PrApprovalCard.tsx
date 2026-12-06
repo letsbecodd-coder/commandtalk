@@ -27,14 +27,18 @@ export default function PrApprovalCard({
   repo,
   token,
   onUpdate,
+  onCreated,
 }: {
   message: ChatMessage;
   repo: string;
   token: string;
   onUpdate: (pr: PrState) => void;
+  /** PR 생성·업데이트 후: 첫 파일 경로로 프로젝트 목록을 새로고침해요 */
+  onCreated?: (firstPath: string) => void;
 }) {
   const proposal = useMemo(() => parsePrProposal(message.content), [message.content]);
   const state = message.meta?.pr;
+  const target = message.meta?.prTarget;
   if (!proposal || !state) return null;
 
   const problem =
@@ -46,8 +50,9 @@ export default function PrApprovalCard({
     if (!proposal) return;
     onUpdate({ status: "creating" });
     try {
-      const result = await createPr({ ...proposal, repo }, token);
+      const result = await createPr({ ...proposal, repo, updateBranch: target?.branch }, token);
       onUpdate({ status: "created", ...result });
+      onCreated?.(proposal.files[0].path);
     } catch (err) {
       onUpdate({ status: "failed", error: err instanceof Error ? err.message : "알 수 없는 오류" });
     }
@@ -58,7 +63,8 @@ export default function PrApprovalCard({
   return (
     <div className="ml-10 max-w-md rounded-lg border border-amber/40 bg-amber/5 p-3 text-xs">
       <p className="flex items-center gap-1.5 font-semibold text-amber">
-        <GitPullRequest className="h-4 w-4" /> PR 제출 승인 요청
+        <GitPullRequest className="h-4 w-4" />
+        {target ? `PR #${target.number} 업데이트 승인 요청` : "PR 제출 승인 요청"}
       </p>
       <dl className="mt-2 space-y-0.5 font-mono text-[11px] text-ink-dim">
         <div className="flex gap-2">
@@ -67,7 +73,9 @@ export default function PrApprovalCard({
         </div>
         <div className="flex gap-2">
           <dt className="w-14 shrink-0 text-ink-faint">브랜치</dt>
-          <dd className="truncate text-ink">{state.status === "created" ? state.branch : proposal.branch}</dd>
+          <dd className="truncate text-ink">
+            {state.status === "created" ? state.branch : (target?.branch ?? proposal.branch)}
+          </dd>
         </div>
         <div className="flex gap-2">
           <dt className="w-14 shrink-0 text-ink-faint">제목</dt>
@@ -91,7 +99,7 @@ export default function PrApprovalCard({
           rel="noopener noreferrer"
           className="mt-3 flex items-center justify-center gap-1.5 rounded-md border border-signal/50 py-1.5 font-semibold text-signal hover:bg-signal/10"
         >
-          PR #{state.number} 열기 <ExternalLink className="h-3.5 w-3.5" />
+          PR #{state.number} {state.updated ? "업데이트됨 · " : ""}열기 <ExternalLink className="h-3.5 w-3.5" />
         </a>
       ) : state.status === "dismissed" ? (
         <p className="mt-3 text-center text-ink-faint">보류함</p>
@@ -121,7 +129,7 @@ export default function PrApprovalCard({
               ) : state.status === "failed" ? (
                 "다시 시도"
               ) : (
-                "승인하고 PR 생성"
+                target ? `승인하고 PR #${target.number}에 반영` : "승인하고 PR 생성"
               )}
             </button>
           </div>

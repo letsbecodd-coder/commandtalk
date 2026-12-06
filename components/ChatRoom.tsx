@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, GitPullRequest, Search, Trash2 } from "lucide-react";
 import MessageBubble from "./MessageBubble";
 import ChatInput from "./ChatInput";
 import AssetDashboard from "./AssetDashboard";
 import PerformanceBoard from "./PerformanceBoard";
 import PrApprovalCard from "./PrApprovalCard";
+import ProjectBar from "./ProjectBar";
 import { estimateCostUsd, getModel, PROVIDER_LABEL, resolveModelId } from "@/lib/models";
 import { hasCitations, searchWeb, streamChat } from "@/lib/chat-client";
 import { LIMITS, type ChatStreamEvent } from "@/lib/chat-protocol";
@@ -14,7 +15,9 @@ import { buildSearchContext, type SearchSource } from "@/lib/search-protocol";
 import { DEFAULT_ASSETS, STORAGE_KEYS, readJSON } from "@/lib/storage";
 import { formatWon } from "@/lib/format";
 import { buildPerformanceContext } from "@/lib/performance";
-import { parsePrProposal } from "@/lib/pr-protocol";
+import { parsePrProposal, toHistoryText } from "@/lib/pr-protocol";
+import { buildProjectContext, projectOf, type RepoProject } from "@/lib/repo-protocol";
+import { listRepo, readRepo } from "@/lib/repo-client";
 import type { AssetState, ChatMessage, PerformanceItem, Settings, Unit } from "@/lib/types";
 
 function systemMessage(content: string): ChatMessage {
@@ -75,6 +78,50 @@ export default function ChatRoom({
   const canSearch = unit.tools.includes("search");
   const [searchOn, setSearchOn] = useState(canSearch);
 
+  // 공병대: 저장소의 프로젝트 목록과 작업 대상
+  const canGithub = unit.tools.includes("github");
+  const repo = settings.githubRepo;
+  const ghToken = settings.keys.github;
+  const repoReady = canGithub && Boolean(repo && ghToken);
+  const [projects, setProjects] = useState<RepoProject[]>([]);
+  const [defaultBranch, setDefaultBranch] = useState("main");
+  const [selectedProject, setSelectedProject] = useState("");
+  const [projectsLoading, setProjectsLoading] = useState(repoReady);
+  const [projectsError, setProjectsError] = useState<string | null>(null);
+
+  const loadProjects = useCallback(
+    (signal?: AbortSignal) =>
+      listRepo(repo, ghToken, signal).then(
+        (res) => {
+          setProjects(res.projects);
+          setDefaultBranch(res.defaultBranch);
+          setProjectsError(null);
+          setProjectsLoading(false);
+        },
+        (err: unknown) => {
+          if (signal?.aborted) return;
+          setProjectsError(err instanceof Error ? err.message : "목록을 불러오지 못했어요.");
+          setProjectsLoading(false);
+        },
+      ),
+    [repo, ghToken],
+  );
+
+  // 방을 열 때 한 번 저장소의 프로젝트 목록을 불러와요
+  useEffect(() => {
+    if (!repoReady) return;
+    const controller = new AbortController();
+    loadProjects(controller.signal);
+    return () => controller.abort();
+  }, [repoReady, loadProjects]);
+
+  function refreshProjects(select?: string) {
+    setProjectsLoading(true);
+    void loadProjects().then(() => {
+      if (select !== undefined) setSelectedProject(select);
+    });
+  }
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [messages.length, streaming?.text]);
@@ -101,7 +148,11 @@ export default function ChatRoom({
     const history = [...messages, userMessage]
       .filter((m) => m.role !== "system")
       .slice(-LIMITS.historyMessages)
-      .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
+      .map((m) => ({
+        role: m.role as "user" | "assistant",
+        // 공병대의 지난 코드 본문은 빼요 (현재 코드는 저장소에서 따로 읽어요)
+        content: canGithub && m.role === "assistant" ? toHistoryText(m.content) : m.content,
+      }));
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -136,9 +187,32 @@ export default function ChatRoom({
       }
     }
 
+    // 1-b) 공병대: 작업 대상 프로젝트의 현재 코드를 저장소에서 읽어요
+    let projectContext: string | undefined;
+    let prTarget: { branch: string; number: number } | undefined;
+    const project = projects.find((p) => p.path === selectedProject);
+    if (canGithub && project && repoReady) {
+      setStreaming({ text: "", startedAt, status: `📂 저장소에서 ${project.path} 코드 읽는 중…` });
+      try {
+        const ref = project.openPr?.branch ?? defaultBranch;
+        const read = await readRepo(repo, project.path, ref, ghToken, controller.signal);
+        projectContext = buildProjectContext(project, read);
+        if (project.openPr) prTarget = { branch: project.openPr.branch, number: project.openPr.number };
+      } catch (err) {
+        if (controller.signal.aborted) {
+          if (abortRef.current === controller) abortRef.current = null;
+          setStreaming(null);
+          onSend(systemMessage("⏹ 응답을 중단했어요."));
+          return;
+        }
+        onSend(systemMessage(`⚠️ 저장소 코드 읽기 실패: ${err instanceof Error ? err.message : "알 수 없는 오류"}`));
+      }
+    }
+
     // 2) 모델 응답 스트리밍
     setStreaming({ text: "", startedAt });
-    const context = [buildContext(unit, settings), searchContext].filter(Boolean).join("\n\n") || undefined;
+    const context =
+      [buildContext(unit, settings), searchContext, projectContext].filter(Boolean).join("\n\n") || undefined;
 
     let reply = "";
     let usage: Extract<ChatStreamEvent, { type: "usage" }> | null = null;
@@ -173,10 +247,8 @@ export default function ChatRoom({
       sources,
       sourcesMissing: unit.requiresSources && !stopped ? !hasCitations(reply) : undefined,
       // 공병대가 PR 형식으로 답하면 승인 대기 카드를 띄워요
-      pr:
-        unit.tools.includes("github") && !stopped && parsePrProposal(reply)
-          ? ({ status: "pending" } as const)
-          : undefined,
+      pr: canGithub && !stopped && parsePrProposal(reply) ? ({ status: "pending" } as const) : undefined,
+      prTarget: canGithub && !stopped && parsePrProposal(reply) ? prTarget : undefined,
     };
     if (reply) {
       onSend({
@@ -253,6 +325,18 @@ export default function ChatRoom({
         </button>
       </header>
 
+      {canGithub && (
+        <ProjectBar
+          repo={repoReady ? repo : ""}
+          projects={projects}
+          selected={selectedProject}
+          loading={projectsLoading}
+          error={projectsError}
+          onSelect={setSelectedProject}
+          onRefresh={() => refreshProjects()}
+        />
+      )}
+
       <div className="thin-scroll min-h-0 flex-1 overflow-y-auto">
         {unit.panel === "assets" && <AssetDashboard />}
         {unit.panel === "performance" && <PerformanceBoard />}
@@ -284,6 +368,7 @@ export default function ChatRoom({
                         meta: prev.meta ? { ...prev.meta, pr } : prev.meta,
                       }))
                     }
+                    onCreated={(firstPath) => refreshProjects(projectOf(firstPath) ?? "")}
                   />
                 )}
               </div>

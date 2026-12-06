@@ -72,13 +72,15 @@ export interface ChatMessage {
     sourcesMissing?: boolean;
     /** 공병대 PR 제안의 승인 상태 */
     pr?: PrState;
+    /** 열린 PR을 업데이트하는 제안이면 그 PR (없으면 새 PR) */
+    prTarget?: { branch: string; number: number };
   };
 }
 
 export type PrState =
   | { status: "pending" }
   | { status: "creating" }
-  | { status: "created"; url: string; number: number; branch: string }
+  | { status: "created"; url: string; number: number; branch: string; updated?: boolean }
   | { status: "failed"; error: string }
   | { status: "dismissed" };
 
