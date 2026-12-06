@@ -54,7 +54,7 @@ function friendly(err: GitHubError, repo: string): string {
     case 403:
       return `토큰에 ${repo} 쓰기 권한이 없어요. Contents·Pull requests를 Read and write로 설정했는지 확인하세요.`;
     case 404:
-      return `저장소 ${repo}를 찾을 수 없거나 토큰이 접근할 수 없어요.`;
+      return `저장소 ${repo}를 찾을 수 없거나 토큰이 접근할 수 없어요. 토큰의 Repository access에 이 저장소가 선택돼 있는지 확인하세요.`;
     case 409:
       return "저장소가 비어 있어요. GitHub에서 README 파일을 하나 만든 뒤 다시 시도하세요.";
     case 422:
@@ -98,6 +98,7 @@ export async function POST(request: Request) {
   const [owner, name] = repo.split("/");
   const base = `/repos/${enc(owner)}/${enc(name)}`;
 
+  let step = "저장소 조회";
   try {
     // 1) 기본 브랜치와 최신 커밋
     const info = await gh<{ default_branch: string }>("GET", base);
@@ -105,6 +106,7 @@ export async function POST(request: Request) {
     const baseRef = await gh<{ object: { sha: string } }>("GET", `${base}/git/ref/heads/${baseBranch}`);
     const baseCommit = await gh<{ tree: { sha: string } }>("GET", `${base}/git/commits/${baseRef.object.sha}`);
 
+    step = "브랜치 확인";
     // 2) 브랜치 이름이 이미 있으면 뒤에 짧은 꼬리를 붙여요
     let branch = proposal.branch;
     try {
@@ -114,6 +116,7 @@ export async function POST(request: Request) {
       if (!(err instanceof GitHubError && err.status === 404)) throw err;
     }
 
+    step = "커밋 생성";
     // 3) 파일 전체를 한 커밋으로
     const tree = await gh<{ sha: string }>("POST", `${base}/git/trees`, {
       base_tree: baseCommit.tree.sha,
@@ -124,8 +127,10 @@ export async function POST(request: Request) {
       tree: tree.sha,
       parents: [baseRef.object.sha],
     });
+    step = "브랜치 생성";
     await gh("POST", `${base}/git/refs`, { ref: `refs/heads/${branch}`, sha: commit.sha });
 
+    step = "PR 생성";
     // 4) PR 생성
     const pr = await gh<{ html_url: string; number: number }>("POST", `${base}/pulls`, {
       title: proposal.title,
@@ -137,7 +142,7 @@ export async function POST(request: Request) {
     const result: PrResult = { url: pr.html_url, number: pr.number, branch };
     return Response.json(result, { headers: { "cache-control": "no-store" } });
   } catch (err) {
-    if (err instanceof GitHubError) return fail(friendly(err, repo), 502);
+    if (err instanceof GitHubError) return fail(`[${step} 단계] ${friendly(err, repo)}`, 502);
     return fail("GitHub에 연결하지 못했어요. 잠시 후 다시 시도하세요.", 502);
   }
 }
