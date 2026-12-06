@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, KeyRound, ShieldAlert, Cpu } from "lucide-react";
+import { Eye, EyeOff, KeyRound, ShieldAlert, Cpu, UserMinus } from "lucide-react";
 import Modal from "./ui/Modal";
-import { UNITS } from "@/lib/units";
+
 import {
   DEFAULT_MODEL_BY_TIER,
   MODELS,
@@ -12,7 +12,7 @@ import {
   getModel,
   resolveModelId,
 } from "@/lib/models";
-import type { ApiKeys, Provider, Settings } from "@/lib/types";
+import type { ApiKeys, Provider, Settings, Unit } from "@/lib/types";
 
 const KEY_FIELDS: { key: keyof ApiKeys; label: string; hint: string }[] = [
   { key: "anthropic", label: "ANTHROPIC_API_KEY", hint: "Claude 모델" },
@@ -26,16 +26,21 @@ const PROVIDERS: Provider[] = ["anthropic", "openai", "gemini"];
 
 export default function SettingsModal({
   settings,
+  units,
+  onDissolve,
   onSave,
   onClose,
 }: {
   settings: Settings;
+  units: Unit[];
+  /** 창설 부대 해산 (대화 기록도 함께 삭제) */
+  onDissolve: (unitId: string) => void;
   onSave: (next: Settings) => void;
   onClose: () => void;
 }) {
   const [draft, setDraft] = useState<Settings>(() => ({
     keys: { ...settings.keys },
-    unitModels: Object.fromEntries(UNITS.map((u) => [u.id, resolveModelId(u, settings)])),
+    unitModels: Object.fromEntries(units.map((u) => [u.id, resolveModelId(u, settings)])),
     githubRepo: settings.githubRepo ?? "",
   }));
   const [visible, setVisible] = useState<Partial<Record<keyof ApiKeys, boolean>>>({});
@@ -139,7 +144,7 @@ export default function SettingsModal({
               setDraft((d) => ({
                 ...d,
                 unitModels: Object.fromEntries(
-                  UNITS.map((u) => [u.id, DEFAULT_MODEL_BY_TIER[u.defaultTier]]),
+                  units.map((u) => [u.id, DEFAULT_MODEL_BY_TIER[u.defaultTier]]),
                 ),
               }))
             }
@@ -149,11 +154,12 @@ export default function SettingsModal({
           </button>
         </div>
         <p className="mt-1 text-xs text-ink-faint">
-          라우팅병은 경량, 참모장·공병대는 고성능, 나머지는 표준 모델이 기본이에요.
+          라우팅병은 경량, 참모장·공병대는 고성능, 나머지는 표준 모델이 기본이에요. 참모장이 창설한
+          부대는 오른쪽 버튼으로 해산할 수 있어요.
         </p>
 
         <ul className="mt-3 divide-y divide-line rounded-lg border border-line">
-          {UNITS.map((unit) => {
+          {units.map((unit) => {
             const modelId = draft.unitModels[unit.id];
             const model = getModel(modelId);
             const missingKey = model && !draft.keys[model.provider];
@@ -187,6 +193,21 @@ export default function SettingsModal({
                       </optgroup>
                     ))}
                   </select>
+                  {unit.custom && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm(`${unit.emoji} ${unit.name}를 해산할까요? 대화 기록도 함께 삭제돼요.`)) {
+                          onDissolve(unit.id);
+                        }
+                      }}
+                      className="shrink-0 rounded-md p-1.5 text-ink-faint hover:text-alert"
+                      aria-label={`${unit.name} 해산`}
+                      title="부대 해산"
+                    >
+                      <UserMinus className="h-4 w-4" />
+                    </button>
+                  )}
                 </span>
               </li>
             );

@@ -9,6 +9,7 @@ export default function ChatInput({
   busy = false,
   onStop,
   searchToggle,
+  quickActions,
 }: {
   placeholder: string;
   onSend: (text: string) => void;
@@ -17,6 +18,8 @@ export default function ChatInput({
   onStop?: () => void;
   /** 검색 부대: 메시지마다 웹 검색할지 */
   searchToggle?: { on: boolean; onToggle: () => void };
+  /** 원클릭 작전 명령: 누르면 바로 전송 */
+  quickActions?: string[];
 }) {
   const [text, setText] = useState("");
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -35,8 +38,24 @@ export default function ChatInput({
         e.preventDefault();
         submit();
       }}
-      className="border-t border-line bg-panel/90 px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur md:px-6"
+      className="shrink-0 border-t border-line bg-panel/90 px-3 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur md:px-6 md:pb-4"
     >
+      {quickActions && quickActions.length > 0 && (
+        // 가로로 스와이프하는 원클릭 작전 버튼
+        <div className="scrollbar-hide -mx-3 mb-2 flex snap-x gap-1.5 overflow-x-auto overscroll-x-contain px-3 md:mx-auto md:max-w-3xl md:px-0">
+          {quickActions.map((action) => (
+            <button
+              key={action}
+              type="button"
+              disabled={busy}
+              onClick={() => onSend(action)}
+              className="shrink-0 snap-start whitespace-nowrap rounded-full border border-line bg-void/60 px-3 py-1.5 text-xs text-ink-dim transition hover:border-signal/50 hover:text-signal active:scale-95 disabled:opacity-40"
+            >
+              ⚡ {action}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="mx-auto flex max-w-3xl items-end gap-2">
         {searchToggle && (
           <button

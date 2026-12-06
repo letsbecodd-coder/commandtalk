@@ -1,6 +1,7 @@
 import { formatCostKrw, formatTime, formatTokens } from "@/lib/format";
 import { getModel } from "@/lib/models";
 import { toDisplayText } from "@/lib/pr-protocol";
+import { hideUnitBlock } from "@/lib/custom-units";
 import type { ChatMessage, Unit } from "@/lib/types";
 
 export default function MessageBubble({
@@ -52,7 +53,13 @@ export default function MessageBubble({
             ) : (
               <>
                 {/* 공병대: 코드는 접고 보고만 보여줘요 (코드는 PR 카드·저장소에) */}
-                {!mine && unit.tools.includes("github") ? toDisplayText(message.content) : message.content}
+                {mine
+                  ? message.content
+                  : unit.tools.includes("github")
+                    ? toDisplayText(message.content)
+                    : unit.id === "chief"
+                      ? hideUnitBlock(message.content) // 부대 설계안은 아래 카드로 보여줘요
+                      : message.content}
                 {streaming && (
                   <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-signal align-middle" />
                 )}

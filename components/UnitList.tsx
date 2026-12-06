@@ -1,12 +1,14 @@
 "use client";
 
 import { Settings as SettingsIcon, Shield } from "lucide-react";
-import { UNITS } from "@/lib/units";
+import { toDisplayText } from "@/lib/pr-protocol";
+import { hideUnitBlock } from "@/lib/custom-units";
 import { getModel, resolveModelId } from "@/lib/models";
 import { formatTime } from "@/lib/format";
-import type { ChatMessage, Settings } from "@/lib/types";
+import type { ChatMessage, Settings, Unit } from "@/lib/types";
 
 interface Props {
+  units: Unit[];
   activeId: string | null;
   histories: Record<string, ChatMessage[]>;
   settings: Settings;
@@ -15,6 +17,7 @@ interface Props {
 }
 
 export default function UnitList({
+  units,
   activeId,
   histories,
   settings,
@@ -25,7 +28,7 @@ export default function UnitList({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-panel/80 backdrop-blur">
-      <header className="flex items-center justify-between border-b border-line px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <header className="flex items-center justify-between border-b border-line px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex items-center gap-2.5">
           <Shield className="h-5 w-5 text-signal" strokeWidth={2} />
           <div>
@@ -51,14 +54,14 @@ export default function UnitList({
       </header>
 
       <div className="flex items-center justify-between px-4 py-2 font-mono text-[10px] tracking-widest text-ink-faint">
-        <span>편제 부대 {UNITS.length}</span>
+        <span>편제 부대 {units.length}</span>
         <span className={keyCount ? "text-signal" : "text-amber"}>
           ● API 키 {keyCount}/5
         </span>
       </div>
 
       <ul className="thin-scroll min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
-        {UNITS.map((unit) => {
+        {units.map((unit) => {
           const history = histories[unit.id] ?? [];
           const last = history[history.length - 1];
           const model = getModel(resolveModelId(unit, settings));
@@ -85,6 +88,11 @@ export default function UnitList({
                         #{unit.number}
                       </span>
                       {unit.name}
+                      {unit.custom && (
+                        <span className="ml-1.5 rounded border border-amber/40 px-1 font-mono text-[9px] text-amber">
+                          창설
+                        </span>
+                      )}
                     </span>
                     {last && (
                       <span className="shrink-0 font-mono text-[10px] text-ink-faint">
@@ -93,7 +101,7 @@ export default function UnitList({
                     )}
                   </span>
                   <span className="mt-0.5 block truncate text-xs text-ink-dim">
-                    {last ? last.content : unit.role}
+                    {last ? hideUnitBlock(toDisplayText(last.content)) : unit.role}
                   </span>
                   <span className="mt-1 block font-mono text-[10px] text-ink-faint">
                     {model?.label}

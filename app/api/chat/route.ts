@@ -52,6 +52,15 @@ function parseBody(raw: unknown): ChatRequest | string {
     modelId: body.modelId,
     messages,
     context: typeof body.context === "string" ? body.context.slice(0, LIMITS.contextChars) : undefined,
+    customUnit:
+      body.customUnit &&
+      typeof body.customUnit.systemPrompt === "string" &&
+      ["light", "standard", "heavy"].includes(body.customUnit.tier)
+        ? {
+            systemPrompt: body.customUnit.systemPrompt.slice(0, LIMITS.customPromptChars),
+            tier: body.customUnit.tier,
+          }
+        : undefined,
   };
 }
 
@@ -68,7 +77,13 @@ export async function POST(request: Request) {
   const body = parseBody(raw);
   if (typeof body === "string") return badRequest(body);
 
-  const unit = UNITS.find((u) => u.id === body.unitId);
+  // 기본 부대는 서버 설정의 프롬프트를, 참모장이 창설한 부대는 브라우저가 보낸 프롬프트를 써요
+  const builtIn = UNITS.find((u) => u.id === body.unitId);
+  const unit = builtIn
+    ? { systemPrompt: builtIn.systemPrompt, tier: builtIn.defaultTier }
+    : body.unitId.startsWith("custom-") && body.customUnit
+      ? body.customUnit
+      : null;
   if (!unit) return badRequest("존재하지 않는 부대예요.");
   const model = getModel(body.modelId);
   if (!model) return badRequest("지원하지 않는 모델이에요.");
@@ -80,7 +95,7 @@ export async function POST(request: Request) {
     system: unit.systemPrompt,
     context: body.context,
     messages: body.messages,
-    effort: EFFORT_BY_TIER[unit.defaultTier],
+    effort: EFFORT_BY_TIER[unit.tier],
     maxTokens: LIMITS.maxOutputTokens,
     signal: request.signal, // 브라우저가 연결을 끊으면 제공자 요청도 취소
   });

@@ -7,6 +7,8 @@ export interface ChatRequest {
   messages: { role: "user" | "assistant"; content: string }[];
   /** 방별 추가 맥락 (예: 재무관의 현재 잔고). 시스템 프롬프트 뒤에 붙어요. */
   context?: string;
+  /** 참모장이 창설한 부대: 서버 설정에 없으니 시스템 프롬프트를 함께 보내요 */
+  customUnit?: { systemPrompt: string; tier: "light" | "standard" | "heavy" };
 }
 
 /** /api/chat 응답: 한 줄에 하나씩 JSON (NDJSON) */
@@ -25,4 +27,5 @@ export const LIMITS = {
   /** 잔고·검색 결과·공병대 작업 코드(최대 120KB)를 담을 수 있는 크기 */
   contextChars: 160_000,
   maxOutputTokens: 16_000,
+  customPromptChars: 6_000,
 } as const;

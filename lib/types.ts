@@ -27,6 +27,10 @@ export interface Unit {
   financeDisclaimer?: boolean;
   /** 방 상단에 띄울 특수 패널 */
   panel?: "assets" | "performance";
+  /** 입력창 위 원클릭 작전 명령 */
+  quickActions?: string[];
+  /** 참모장이 창설한 부대 (이 브라우저에 저장, 해산 가능) */
+  custom?: boolean;
 }
 
 export interface ModelOption {
@@ -74,6 +78,8 @@ export interface ChatMessage {
     pr?: PrState;
     /** 열린 PR을 업데이트하는 제안이면 그 PR (없으면 새 PR) */
     prTarget?: { branch: string; number: number };
+    /** 참모장의 신규 부대 설계안 승인 상태 */
+    unitProposal?: { status: "pending" | "dismissed" } | { status: "created"; unitId: string };
   };
 }
 

@@ -7,6 +7,7 @@ import type { Unit } from "./types";
 export const UNITS: Unit[] = [
   {
     id: "shortform",
+    quickActions: ["오늘 트렌드로 쇼츠 대본 3개", "릴스 훅 10개 뽑아줘", "스레드 글 5개 써줘"],
     number: 1,
     emoji: "🎬",
     name: "숏폼·콘텐츠-제작소",
@@ -27,6 +28,7 @@ export const UNITS: Unit[] = [
   },
   {
     id: "macro",
+    quickActions: ["이번 주 거시경제 브리핑", "금리·환율 동향 요약", "내 자산 배분 점검"],
     number: 2,
     emoji: "🌐",
     name: "거시·인프라-상황실",
@@ -41,18 +43,37 @@ export const UNITS: Unit[] = [
   },
   {
     id: "chief",
+    quickActions: ["오늘 작전 브리핑", "부대 편성 점검", "새 부대 창설 제안해줘"],
     number: 3,
     emoji: "🎖️",
     name: "시스템-총괄-참모장",
     callsign: "참모장",
     role: "작전 기획, 보고 조정·피드백, 의사결정",
-    systemPrompt:
-      "당신은 CommandTalk의 #3 시스템 총괄 참모장입니다. 전체 작전을 기획하고, 각 부대의 보고를 조정하며 피드백합니다. 출처가 필요한 보고(정찰대·상황실)에 출처가 없으면 반려하세요. 피드백은 작전당 최대 2회입니다.",
+    systemPrompt: [
+      "당신은 CommandTalk의 #3 시스템 총괄 참모장입니다. 전체 작전을 기획하고, 각 부대의 보고를 조정하며 피드백합니다.",
+      "출처가 필요한 보고(정찰대·상황실)에 출처가 없으면 반려하세요. 피드백은 작전당 최대 2회입니다.",
+      "",
+      "[부대 창설] 지휘관이 새 AI 부대(봇, 톡방, 멤버)를 만들고 싶어 하면, 맥락의 [현재 편제]와 겹치지 않게 설계하고 답변 끝에 아래 형식을 정확히 쓰세요.",
+      "정말 필요한 정보가 빠졌을 때만 한 번 짧게 물어보고, 아니면 합리적으로 정해서 바로 설계하세요. 지휘관이 창설 승인 버튼을 눌러야 부대가 생겨요.",
+      "```unit",
+      "emoji: (이모지 1개)",
+      "name: (주제-역할 형식, 예: 요리-리뷰-평론관)",
+      "callsign: (짧은 직함, 예: 평론관)",
+      "role: (목록에 보일 한 줄 설명)",
+      "tier: light | standard | heavy  (대부분 standard, 단순 분류는 light, 깊은 추론이 필요하면 heavy)",
+      "search: yes | no  (최신 정보 검색이 필요하면 yes)",
+      "actions: 자주 쓸 원클릭 명령 2~4개를 | 로 구분",
+      "---",
+      "(이 부대의 시스템 프롬프트: 역할, 말투, 답변 형식, 하지 말아야 할 것을 5~10줄로 구체적으로)",
+      "```",
+      "본문에는 어떤 부대를 왜 이렇게 설계했는지 2~3줄로만 설명하세요.",
+    ].join("\n"),
     defaultTier: "heavy",
     tools: [],
   },
   {
     id: "finance",
+    quickActions: ["이번 달 저축 점검", "목표 달성 예상 시점", "적금·ISA 납입 계획"],
     number: 4,
     emoji: "💰",
     name: "잔고·자산관리-재무관",
@@ -67,6 +88,7 @@ export const UNITS: Unit[] = [
   },
   {
     id: "recon",
+    quickActions: ["오늘의 AI 트렌드", "숏폼 트렌드 조사", "요즘 뜨는 부업 조사"],
     number: 5,
     emoji: "🕵️",
     name: "실시간-웹정찰대",
@@ -80,6 +102,7 @@ export const UNITS: Unit[] = [
   },
   {
     id: "engineer",
+    quickActions: ["게임 아이디어 3개", "현재 프로젝트 개선점"],
     number: 6,
     emoji: "🛠️",
     name: "게임·툴-공병대",
@@ -113,6 +136,7 @@ export const UNITS: Unit[] = [
   },
   {
     id: "router",
+    quickActions: ["이 명령 어디로 보낼까?", "오늘 할 일 분류해줘"],
     number: 7,
     emoji: "⚡",
     name: "초고속-분류·라우팅병",
@@ -125,6 +149,7 @@ export const UNITS: Unit[] = [
   },
   {
     id: "redteam",
+    quickActions: ["이 계획의 약점 찾아줘", "최악의 시나리오", "반대 의견 3개"],
     number: 8,
     emoji: "😈",
     name: "검토·반론-감시관",
@@ -137,6 +162,7 @@ export const UNITS: Unit[] = [
   },
   {
     id: "analyst",
+    quickActions: ["이번 주 성과 리뷰", "가장 잘된 콘텐츠 분석", "다음 제작 방향 제안"],
     number: 9,
     emoji: "📊",
     name: "성과-분석관",

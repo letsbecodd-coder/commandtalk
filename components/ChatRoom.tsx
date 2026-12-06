@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, GitPullRequest, Search, Trash2 } from "lucide-react";
+import { GitPullRequest, Menu, Search, Trash2 } from "lucide-react";
 import MessageBubble from "./MessageBubble";
 import ChatInput from "./ChatInput";
 import AssetDashboard from "./AssetDashboard";
 import PerformanceBoard from "./PerformanceBoard";
 import PrApprovalCard from "./PrApprovalCard";
 import ProjectBar from "./ProjectBar";
+import UnitCreationCard from "./UnitCreationCard";
+import { buildRosterContext, parseUnitProposal } from "@/lib/custom-units";
 import { estimateCostUsd, getModel, PROVIDER_LABEL, resolveModelId } from "@/lib/models";
 import { hasCitations, searchWeb, streamChat } from "@/lib/chat-client";
 import { LIMITS, type ChatStreamEvent } from "@/lib/chat-protocol";
@@ -24,8 +26,9 @@ function systemMessage(content: string): ChatMessage {
   return { id: crypto.randomUUID(), role: "system", content, createdAt: Date.now() };
 }
 
-/** 방별 추가 맥락: 재무관은 잔고, 분석관은 성과 보드, 공병대는 대상 저장소 */
-function buildContext(unit: Unit, settings: Settings): string | undefined {
+/** 방별 추가 맥락: 재무관은 잔고, 분석관은 성과 보드, 공병대는 대상 저장소, 참모장은 현재 편제 */
+function buildContext(unit: Unit, settings: Settings, units: Unit[]): string | undefined {
+  if (unit.id === "chief") return buildRosterContext(units);
   if (unit.panel === "performance") {
     return buildPerformanceContext(readJSON<PerformanceItem[]>(STORAGE_KEYS.performance, []));
   }
@@ -49,22 +52,30 @@ function buildContext(unit: Unit, settings: Settings): string | undefined {
 
 interface Props {
   unit: Unit;
+  /** 전체 편제 (기본 + 창설 부대) */
+  units: Unit[];
   messages: ChatMessage[];
   settings: Settings;
-  onBack: () => void;
+  /** 모바일: 부대 목록 드로어 열기 */
+  onOpenDrawer: () => void;
   onSend: (message: ChatMessage) => void;
   onUpdate: (messageId: string, patch: (m: ChatMessage) => ChatMessage) => void;
   onClear: () => void;
+  onCreateUnit: (unit: Unit) => void;
+  onOpenUnit: (unitId: string) => void;
 }
 
 export default function ChatRoom({
   unit,
+  units,
   messages,
   settings,
-  onBack,
+  onOpenDrawer,
   onSend,
   onUpdate,
   onClear,
+  onCreateUnit,
+  onOpenUnit,
 }: Props) {
   const model = getModel(resolveModelId(unit, settings));
   const hasKey = model ? Boolean(settings.keys[model.provider]) : false;
@@ -212,7 +223,7 @@ export default function ChatRoom({
     // 2) 모델 응답 스트리밍
     setStreaming({ text: "", startedAt });
     const context =
-      [buildContext(unit, settings), searchContext, projectContext].filter(Boolean).join("\n\n") || undefined;
+      [buildContext(unit, settings, units), searchContext, projectContext].filter(Boolean).join("\n\n") || undefined;
 
     let reply = "";
     let usage: Extract<ChatStreamEvent, { type: "usage" }> | null = null;
@@ -221,7 +232,14 @@ export default function ChatRoom({
 
     try {
       const events = streamChat(
-        { unitId: unit.id, modelId: model.id, messages: history, context },
+        {
+          unitId: unit.id,
+          modelId: model.id,
+          messages: history,
+          context,
+          // 창설 부대는 서버에 설정이 없으니 지침을 함께 보내요
+          ...(unit.custom ? { customUnit: { systemPrompt: unit.systemPrompt, tier: unit.defaultTier } } : {}),
+        },
         apiKey,
         controller.signal,
       );
@@ -249,6 +267,9 @@ export default function ChatRoom({
       // 공병대가 PR 형식으로 답하면 승인 대기 카드를 띄워요
       pr: canGithub && !stopped && parsePrProposal(reply) ? ({ status: "pending" } as const) : undefined,
       prTarget: canGithub && !stopped && parsePrProposal(reply) ? prTarget : undefined,
+      // 참모장이 부대 설계안을 내면 창설 승인 카드를 띄워요
+      unitProposal:
+        unit.id === "chief" && !stopped && parseUnitProposal(reply) ? ({ status: "pending" } as const) : undefined,
     };
     if (reply) {
       onSend({
@@ -281,14 +302,14 @@ export default function ChatRoom({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex items-center gap-2 border-b border-line bg-panel/90 px-2 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur md:px-4">
+      <header className="flex shrink-0 items-center gap-2 border-b border-line bg-panel/90 px-3 pb-3 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur md:px-4">
         <button
           type="button"
-          onClick={onBack}
-          className="rounded-md p-2 text-ink-dim transition hover:bg-panel-2 hover:text-ink md:hidden"
-          aria-label="부대 목록으로"
+          onClick={onOpenDrawer}
+          className="-ml-1 rounded-md p-2 text-ink-dim transition hover:bg-panel-2 hover:text-ink md:hidden"
+          aria-label="부대 목록 열기"
         >
-          <ArrowLeft className="h-5 w-5" />
+          <Menu className="h-5 w-5" />
         </button>
         <span className="text-2xl leading-none">{unit.emoji}</span>
         <div className="min-w-0 flex-1">
@@ -371,6 +392,28 @@ export default function ChatRoom({
                     onCreated={(firstPath) => refreshProjects(projectOf(firstPath) ?? "")}
                   />
                 )}
+                {m.meta?.unitProposal && (
+                  <UnitCreationCard
+                    message={m}
+                    units={units}
+                    onCreate={(newUnit) => {
+                      onCreateUnit(newUnit);
+                      onUpdate(m.id, (prev) => ({
+                        ...prev,
+                        meta: prev.meta
+                          ? { ...prev.meta, unitProposal: { status: "created", unitId: newUnit.id } }
+                          : prev.meta,
+                      }));
+                    }}
+                    onDismiss={() =>
+                      onUpdate(m.id, (prev) => ({
+                        ...prev,
+                        meta: prev.meta ? { ...prev.meta, unitProposal: { status: "dismissed" } } : prev.meta,
+                      }))
+                    }
+                    onOpen={onOpenUnit}
+                  />
+                )}
               </div>
             ))
           )}
@@ -397,6 +440,7 @@ export default function ChatRoom({
         busy={streaming !== null}
         onStop={() => abortRef.current?.abort()}
         searchToggle={canSearch ? { on: searchOn, onToggle: () => setSearchOn((v) => !v) } : undefined}
+        quickActions={unit.quickActions}
       />
     </div>
   );

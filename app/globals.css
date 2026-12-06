@@ -37,6 +37,15 @@ body {
   background-size: 28px 28px;
 }
 
+/* 가로 스와이프 영역: 스크롤바 숨김 */
+@utility scrollbar-hide {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* 얇은 스크롤바 */
 .thin-scroll {
   scrollbar-width: thin;
