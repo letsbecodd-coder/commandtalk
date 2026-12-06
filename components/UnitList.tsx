@@ -15,6 +15,8 @@ interface Props {
   settings: Settings;
   onSelect: (id: string) => void;
   onOpenSettings: () => void;
+  /** 진행 중인 작전 수 (작전 보드 배지) */
+  runningOps: number;
   theme: ThemeId;
   onThemeChange: (id: ThemeId) => void;
 }
@@ -26,6 +28,7 @@ export default function UnitList({
   settings,
   onSelect,
   onOpenSettings,
+  runningOps,
   theme,
   onThemeChange,
 }: Props) {
@@ -81,6 +84,28 @@ export default function UnitList({
       </div>
 
       <ul className="thin-scroll min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <li>
+          <button
+            type="button"
+            onClick={() => onSelect("ops")}
+            className={`mb-1 flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left ${
+              activeId === "ops" ? "bg-signal/15 shadow-soft" : "bg-signal/5 hover:bg-signal/10"
+            }`}
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[1.1rem] bg-signal/15 text-2xl shadow-soft">
+              🚩
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-1.5 text-sm font-bold">
+                작전 보드
+                {runningOps > 0 && (
+                  <span className="animate-pulse rounded-full bg-signal px-1.5 py-0.5 text-[10px] text-on-signal">수행 중</span>
+                )}
+              </span>
+              <span className="mt-0.5 block truncate text-xs text-ink-dim">목표 하나로 여러 부대 동시 출동 → 참모장 종합 보고</span>
+            </span>
+          </button>
+        </li>
         {units.map((unit) => {
           const history = histories[unit.id] ?? [];
           const last = history[history.length - 1];

@@ -56,6 +56,19 @@ export interface Settings {
   unitModels: Record<string, string>;
   /** 공병대가 PR을 올릴 저장소 (owner/repo). 테스트용 저장소를 권장 */
   githubRepo: string;
+  /** 공유 작전 보드 (Supabase). 비어 있으면 이 브라우저에만 저장 */
+  board: BoardSettings;
+  /** 작전 1건당 API 호출 상한 (모델 + 검색) */
+  opCallLimit: number;
+}
+
+export interface BoardSettings {
+  /** https://xxxx.supabase.co */
+  url: string;
+  /** publishable(또는 legacy anon) 키 */
+  key: string;
+  /** 보드 비밀키: 설치 SQL에 해시로만 저장돼요. 다른 기기에도 같은 값을 넣어요 */
+  secret: string;
 }
 
 export interface ChatMessage {

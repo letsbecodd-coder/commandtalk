@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import UnitList from "./UnitList";
 import ChatRoom from "./ChatRoom";
 import SettingsModal from "./SettingsModal";
+import OperationBoard from "./OperationBoard";
+import { useOperations } from "@/lib/use-operations";
 import { UNITS } from "@/lib/units";
 import { DEFAULT_SETTINGS, STORAGE_KEYS, usePersistentState } from "@/lib/storage";
 import { applyTheme, DEFAULT_THEME, isThemeId, type ThemeId } from "@/lib/theme";
@@ -30,7 +32,10 @@ export default function CommandCenter() {
   useEffect(() => applyTheme(theme), [theme]);
 
   const units = useMemo(() => [...UNITS, ...customUnits], [customUnits]);
-  const activeUnit = units.find((u) => u.id === searchParams.get("unit"));
+  const boardView = searchParams.get("view") === "ops";
+  const activeUnit = boardView ? undefined : units.find((u) => u.id === searchParams.get("unit"));
+  const roomOpen = Boolean(activeUnit) || boardView;
+  const ops = useOperations(settings, units);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
   // 모바일 채팅 화면에서 ☰로 여는 부대 목록 드로어
@@ -46,14 +51,15 @@ export default function CommandCenter() {
   const openUnit = useCallback(
     (id: string) => {
       setDrawerOpen(false);
-      if (activeUnit) {
+      const href = id === "ops" ? "/?view=ops" : `/?unit=${id}`;
+      if (roomOpen) {
         // 방끼리 이동할 때는 기록을 쌓지 않아요 (뒤로가기 → 목록)
-        router.replace(`/?unit=${id}`, { scroll: false });
+        router.replace(href, { scroll: false });
       } else {
-        router.push(`/?unit=${id}`, { scroll: false });
+        router.push(href, { scroll: false });
       }
     },
-    [activeUnit, router],
+    [roomOpen, router],
   );
 
   const appendMessage = useCallback(
@@ -101,7 +107,8 @@ export default function CommandCenter() {
   const list = (
     <UnitList
       units={units}
-      activeId={activeUnit?.id ?? null}
+      activeId={boardView ? "ops" : (activeUnit?.id ?? null)}
+      runningOps={ops.runningId ? 1 : 0}
       histories={histories}
       settings={settings}
       onSelect={openUnit}
@@ -117,7 +124,7 @@ export default function CommandCenter() {
   return (
     <div className="soft-bg flex h-[100dvh] w-full overflow-hidden bg-void">
       {/* 목록: 모바일 첫 화면은 전체 화면 목록, 방이 열리면 드로어로. PC는 항상 왼쪽에 */}
-      {activeUnit ? (
+      {roomOpen ? (
         <>
           <div
             onClick={() => setDrawerOpen(false)}
@@ -140,8 +147,23 @@ export default function CommandCenter() {
       )}
 
       {/* 채팅: 모바일에서는 방이 열렸을 때만 표시 */}
-      <main className={`${activeUnit ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col`}>
-        {activeUnit ? (
+      <main className={`${roomOpen ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col`}>
+        {boardView ? (
+          <OperationBoard
+            units={units}
+            settings={settings}
+            operations={ops.operations}
+            runningId={ops.runningId}
+            boardStatus={ops.boardStatus}
+            boardConfigured={ops.boardConfigured}
+            onStart={ops.start}
+            onStop={ops.stop}
+            onRemove={ops.remove}
+            onRefresh={ops.refresh}
+            onOpenDrawer={() => setDrawerOpen(true)}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+        ) : activeUnit ? (
           <ChatRoom
             key={activeUnit.id}
             unit={activeUnit}

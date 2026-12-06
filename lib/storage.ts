@@ -11,12 +11,15 @@ export const STORAGE_KEYS = {
   performance: "commandtalk:performance",
   customUnits: "commandtalk:custom-units",
   theme: "commandtalk:theme",
+  operations: "commandtalk:operations",
 } as const;
 
 export const DEFAULT_SETTINGS: Settings = {
   keys: { openai: "", gemini: "", anthropic: "", github: "", search: "" },
   unitModels: {},
   githubRepo: "",
+  board: { url: "", key: "", secret: "" },
+  opCallLimit: 20,
 };
 
 export const DEFAULT_ASSETS: AssetState = {

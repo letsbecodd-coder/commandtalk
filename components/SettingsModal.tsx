@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Eye, EyeOff, KeyRound, Palette, ShieldAlert, Cpu, UserMinus } from "lucide-react";
+import { Check, Cloud, Eye, EyeOff, KeyRound, Palette, ShieldAlert, Cpu, UserMinus } from "lucide-react";
+import { boardUrlProblem, buildInstallSql, generateBoardSecret, isValidBoardSecret } from "@/lib/board-client";
+import { OP_LIMITS } from "@/lib/operations";
 import Modal from "./ui/Modal";
 import { THEMES, type ThemeId } from "@/lib/theme";
 
@@ -48,7 +50,17 @@ export default function SettingsModal({
     keys: { ...settings.keys },
     unitModels: Object.fromEntries(units.map((u) => [u.id, resolveModelId(u, settings)])),
     githubRepo: settings.githubRepo ?? "",
+    board: { ...settings.board },
+    opCallLimit: settings.opCallLimit || 20,
   }));
+  const [sqlCopied, setSqlCopied] = useState(false);
+  const setBoard = (patch: Partial<Settings["board"]>) =>
+    setDraft((d) => ({ ...d, board: { ...d.board, ...patch } }));
+  const urlProblem = boardUrlProblem(draft.board.url);
+  const secretProblem =
+    draft.board.secret && !isValidBoardSecret(draft.board.secret)
+      ? "영문·숫자·-·_ 16~64자로 넣어 주세요."
+      : null;
   const [visible, setVisible] = useState<Partial<Record<keyof ApiKeys, boolean>>>({});
 
   const setKey = (k: keyof ApiKeys, v: string) =>
@@ -73,7 +85,8 @@ export default function SettingsModal({
           <button
             type="button"
             onClick={() => onSave(draft)}
-            className="rounded-full bg-signal px-6 py-2.5 text-sm font-bold text-on-signal shadow-soft hover:brightness-105"
+            disabled={Boolean(urlProblem || secretProblem)}
+            className="rounded-full bg-signal px-6 py-2.5 text-sm font-bold text-on-signal shadow-soft hover:brightness-105 disabled:opacity-40"
           >
             저장
           </button>
@@ -184,6 +197,115 @@ export default function SettingsModal({
           className="mt-1 w-full rounded-lg border border-line bg-void px-3 py-2 font-mono text-base text-ink placeholder:text-ink-faint focus:border-signal/60 focus:outline-none md:text-sm"
         />
       </label>
+
+      <section className="mt-6">
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <Cloud className="h-4 w-4 text-signal" /> 작전 보드
+        </h3>
+        <label className="mt-3 block">
+          <span className="flex items-baseline justify-between">
+            <span className="text-xs text-ink">작전 1건당 API 호출 상한</span>
+            <span className="text-[11px] text-ink-faint">모델 + 검색 호출 합계</span>
+          </span>
+          <input
+            type="number"
+            min={OP_LIMITS.minCallLimit}
+            max={OP_LIMITS.maxCallLimit}
+            value={draft.opCallLimit}
+            onChange={(e) => setDraft((d) => ({ ...d, opCallLimit: Number(e.target.value) || 0 }))}
+            onBlur={() =>
+              setDraft((d) => ({
+                ...d,
+                opCallLimit: Math.min(OP_LIMITS.maxCallLimit, Math.max(OP_LIMITS.minCallLimit, Math.round(d.opCallLimit || 20))),
+              }))
+            }
+            className="mt-1 w-28 rounded-lg border border-line bg-void px-3 py-2 text-base text-ink focus:border-signal/60 focus:outline-none md:text-sm"
+          />
+        </label>
+
+        <details className="mt-3 rounded-2xl bg-void/50 px-3 py-2" open={Boolean(draft.board.url)}>
+          <summary className="cursor-pointer select-none text-xs font-bold text-ink-dim">
+            ☁️ 공유 보드 (Supabase) — 휴대폰·PC에서 같은 작전 기록 보기
+          </summary>
+          <ol className="mt-2 list-decimal space-y-1 pl-4 text-[11px] leading-relaxed text-ink-faint">
+            <li>supabase.com에서 무료 프로젝트를 만들어요.</li>
+            <li>아래에서 보드 비밀키를 만들고 &apos;설치 SQL 복사&apos; → Supabase의 SQL Editor에 붙여 넣고 Run.</li>
+            <li>Project Settings → API Keys의 Project URL과 Publishable key를 아래에 넣어요.</li>
+            <li>다른 기기에도 같은 주소·키·비밀키를 넣으면 같은 보드를 봐요.</li>
+          </ol>
+          <div className="mt-3 space-y-2">
+            <input
+              value={draft.board.url}
+              onChange={(e) => setBoard({ url: e.target.value.trim() })}
+              placeholder="https://xxxx.supabase.co"
+              autoComplete="off"
+              spellCheck={false}
+              className="w-full rounded-lg border border-line bg-void px-3 py-2 text-base text-ink placeholder:text-ink-faint focus:border-signal/60 focus:outline-none md:text-sm"
+            />
+            {urlProblem && <p className="text-[11px] text-alert">{urlProblem}</p>}
+            <input
+              type="password"
+              value={draft.board.key}
+              onChange={(e) => setBoard({ key: e.target.value.trim() })}
+              placeholder="Publishable key (sb_publishable_…)"
+              autoComplete="off"
+              spellCheck={false}
+              className="w-full rounded-lg border border-line bg-void px-3 py-2 text-base text-ink placeholder:text-ink-faint focus:border-signal/60 focus:outline-none md:text-sm"
+            />
+            <span className="flex gap-1">
+              <input
+                value={draft.board.secret}
+                onChange={(e) => setBoard({ secret: e.target.value.trim() })}
+                placeholder="보드 비밀키"
+                autoComplete="off"
+                spellCheck={false}
+                className="w-full min-w-0 rounded-lg border border-line bg-void px-3 py-2 text-base text-ink placeholder:text-ink-faint focus:border-signal/60 focus:outline-none md:text-sm"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!draft.board.secret || window.confirm("비밀키를 새로 만들면 설치 SQL도 다시 실행해야 해요. 만들까요?")) {
+                    setBoard({ secret: generateBoardSecret() });
+                    setSqlCopied(false);
+                  }
+                }}
+                className="shrink-0 rounded-full bg-panel-2 px-3 text-xs font-semibold text-ink-dim hover:text-ink"
+              >
+                새로 만들기
+              </button>
+            </span>
+            {secretProblem && <p className="text-[11px] text-alert">{secretProblem}</p>}
+            {draft.board.secret && !secretProblem && (
+              <details>
+                <summary className="cursor-pointer select-none text-[11px] font-semibold text-signal">설치 SQL 보기</summary>
+                <textarea
+                  readOnly
+                  value={buildInstallSql(draft.board.secret)}
+                  onFocus={(e) => e.currentTarget.select()}
+                  rows={6}
+                  className="mt-1 w-full resize-none rounded-lg border border-line bg-void px-2 py-1.5 font-[ui-monospace,Consolas,monospace] text-[10px] text-ink-dim"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigator.clipboard
+                      ?.writeText(buildInstallSql(draft.board.secret))
+                      .then(() => setSqlCopied(true))
+                      .catch(() => window.alert("복사할 수 없어요. 위 상자를 눌러 전체 선택 후 복사해 주세요."))
+                  }
+                  className="mt-1 rounded-full bg-signal/15 px-3 py-1.5 text-xs font-bold text-signal"
+                >
+                  {sqlCopied ? "복사했어요 ✓" : "설치 SQL 복사"}
+                </button>
+              </details>
+            )}
+            <p className="text-[11px] leading-relaxed text-ink-faint">
+              브라우저가 내 Supabase에 직접 연결해요 (CommandTalk 서버를 거치지 않아요). 테이블은 외부에 닫혀 있고
+              비밀키를 아는 기기만 읽고 쓸 수 있어요. 비밀키는 DB에 해시로만 저장돼요.
+            </p>
+          </div>
+        </details>
+      </section>
 
       <section className="mt-6">
         <div className="flex items-center justify-between">
