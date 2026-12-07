@@ -7,6 +7,7 @@ import UnitList from "./UnitList";
 import ChatRoom from "./ChatRoom";
 import SettingsModal from "./SettingsModal";
 import OperationBoard from "./OperationBoard";
+import BuilderConsole from "./BuilderConsole";
 import FeedbackModal from "./FeedbackModal";
 import CostModal from "./CostModal";
 import BriefModal from "./BriefModal";
@@ -40,8 +41,9 @@ export default function CommandCenter() {
 
   const units = useMemo(() => [...UNITS, ...customUnits], [customUnits]);
   const boardView = searchParams.get("view") === "ops";
-  const activeUnit = boardView ? undefined : units.find((u) => u.id === searchParams.get("unit"));
-  const roomOpen = Boolean(activeUnit) || boardView;
+  const worksView = searchParams.get("view") === "works";
+  const activeUnit = boardView || worksView ? undefined : units.find((u) => u.id === searchParams.get("unit"));
+  const roomOpen = Boolean(activeUnit) || boardView || worksView;
   const ops = useOperations(settings, units);
   // 프로젝트 진행 중에는 화면이 꺼지지 않게 (꺼지면 브라우저가 멈춰요)
   useWakeLock(Boolean(ops.runningId));
@@ -69,7 +71,7 @@ export default function CommandCenter() {
   const openUnit = useCallback(
     (id: string) => {
       setDrawerOpen(false);
-      const href = id === "ops" ? "/?view=ops" : `/?unit=${id}`;
+      const href = id === "ops" || id === "works" ? `/?view=${id}` : `/?unit=${id}`;
       if (roomOpen) {
         // 방끼리 이동할 때는 기록을 쌓지 않아요 (뒤로가기 → 목록)
         router.replace(href, { scroll: false });
@@ -125,7 +127,7 @@ export default function CommandCenter() {
   const list = (
     <UnitList
       units={units}
-      activeId={boardView ? "ops" : (activeUnit?.id ?? null)}
+      activeId={boardView ? "ops" : worksView ? "works" : (activeUnit?.id ?? null)}
       runningOps={ops.runningId ? 1 : 0}
       histories={histories}
       settings={settings}
@@ -180,7 +182,9 @@ export default function CommandCenter() {
 
       {/* 채팅: 모바일에서는 방이 열렸을 때만 표시 */}
       <main className={`${roomOpen ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col`}>
-        {boardView ? (
+        {worksView ? (
+          <BuilderConsole settings={settings} onOpenDrawer={() => setDrawerOpen(true)} />
+        ) : boardView ? (
           <OperationBoard
             units={units}
             settings={settings}
@@ -221,7 +225,7 @@ export default function CommandCenter() {
       {feedbackOpen && (
         <FeedbackModal
           memos={feedback}
-          where={boardView ? "프로젝트 보드" : activeUnit ? `${activeUnit.name} 톡방` : "팀 목록"}
+          where={worksView ? "빌더 콘솔" : boardView ? "프로젝트 보드" : activeUnit ? `${activeUnit.name} 톡방` : "팀 목록"}
           onChange={setFeedback}
           onClose={() => setFeedbackOpen(false)}
         />

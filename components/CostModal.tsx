@@ -6,7 +6,7 @@ import { useUsage } from "@/lib/use-usage";
 import { formatKrwApprox, formatUsd, readLedger, summarize, writeLedger } from "@/lib/usage";
 import type { Unit } from "@/lib/types";
 
-const EXTRA_NAMES: Record<string, string> = { "custom-tuner": "🎛️ 지침 다듬기", "custom-memory": "🧠 기억 정리" };
+const EXTRA_NAMES: Record<string, string> = { "custom-tuner": "🎛️ 지침 다듬기", "custom-memory": "🧠 기억 정리", "custom-builder": "🏗️ 빌더 콘솔" };
 
 /** 💸 비용 대시보드: 오늘·이번 달·팀별·최근 14일 + 월 예산 상한 */
 export default function CostModal({ units, onClose }: { units: Unit[]; onClose: () => void }) {
