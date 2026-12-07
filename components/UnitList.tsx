@@ -21,6 +21,9 @@ interface Props {
   onOpenFeedback: () => void;
   openFeedback: number;
   onOpenCost: () => void;
+  onOpenBrief: () => void;
+  /** 대표 브리프를 썼는지 */
+  briefFilled: boolean;
   /** 진행 중인 프로젝트 수 (프로젝트 보드 배지) */
   runningOps: number;
   theme: ThemeId;
@@ -37,6 +40,8 @@ export default function UnitList({
   onOpenFeedback,
   openFeedback,
   onOpenCost,
+  onOpenBrief,
+  briefFilled,
   runningOps,
   theme,
   onThemeChange,
@@ -142,6 +147,23 @@ export default function UnitList({
                 )}
               </span>
               <span className="mt-0.5 block truncate text-xs text-ink-dim">목표 하나로 여러 팀 동시 투입 → 기획실장 종합 보고</span>
+            </span>
+          </button>
+        </li>
+        <li>
+          <button
+            type="button"
+            onClick={onOpenBrief}
+            className="mb-1 flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left hover:bg-panel-2/70"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[1rem] bg-panel-2 text-xl shadow-soft">
+              📋
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold">대표 브리프</span>
+              <span className={`block truncate text-xs ${briefFilled ? "text-ink-dim" : "font-semibold text-amber"}`}>
+                {briefFilled ? "모든 팀이 참고하는 대표님 소개·목표" : "아직 비어 있어요 — 한 번 적어 두면 모든 팀이 참고해요"}
+              </span>
             </span>
           </button>
         </li>

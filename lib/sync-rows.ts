@@ -21,6 +21,8 @@ export const K = {
   operations: "commandtalk:operations",
   unitTweaks: "commandtalk:unit-tweaks",
   feedback: "commandtalk:feedback",
+  brief: "commandtalk:brief",
+  memories: "commandtalk:memories",
   usage: "commandtalk:usage",
   usageRemote: "commandtalk:usage-remote",
   device: "commandtalk:device",
@@ -34,6 +36,8 @@ const SIMPLE_ROWS: Record<string, string> = {
   operations: K.operations,
   "unit-tweaks": K.unitTweaks,
   feedback: K.feedback,
+  brief: K.brief,
+  memories: K.memories,
 };
 
 export type Prefs = Pick<Settings, "unitModels" | "githubRepo" | "opCallLimit">;
@@ -198,7 +202,13 @@ export function mergeRow(row: string, local: unknown, remote: unknown, firstSync
     const r = remote as AssetState | undefined;
     return (l?.updatedAt ?? 0) > (r?.updatedAt ?? 0) ? l : r;
   }
-  if (row === "unit-tweaks") {
+  if (row === "brief") {
+    const l = local as { updatedAt?: number } | undefined;
+    const r = remote as { updatedAt?: number } | undefined;
+    return (l?.updatedAt ?? 0) > (r?.updatedAt ?? 0) ? l : r;
+  }
+  if (row === "unit-tweaks" || row === "memories") {
+    // 팀별로 더 최근에 고친 쪽
     const l = (local ?? {}) as Record<string, UnitTweak>;
     const r = (remote ?? {}) as Record<string, UnitTweak>;
     const out: Record<string, UnitTweak> = { ...r };

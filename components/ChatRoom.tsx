@@ -12,6 +12,8 @@ import ProjectBar from "./ProjectBar";
 import UnitCreationCard from "./UnitCreationCard";
 import { parseUnitProposal } from "@/lib/custom-units";
 import { buildContext } from "@/lib/unit-context";
+import { readMemory, unsummarized } from "@/lib/memory";
+import { summarizeIfNeeded } from "@/lib/summarize";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { estimateCostUsd, getModel, PROVIDER_LABEL, resolveModelId } from "@/lib/models";
 import { hasCitations, searchWeb, streamChat } from "@/lib/chat-client";
@@ -119,6 +121,23 @@ export default function ChatRoom({
   // 방을 떠나면 진행 중인 응답을 중단 (받은 부분까지는 저장돼요)
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  // 🧠 대화가 길어지면 답변이 끝난 뒤 오래된 부분을 장기 기억으로 요약 (가벼운 모델 1회)
+  const summarizing = useRef(false);
+  const summarizeFailedAt = useRef(0);
+  useEffect(() => {
+    if (streaming || summarizing.current) return;
+    if (Date.now() - summarizeFailedAt.current < 10 * 60_000) return;
+    summarizing.current = true;
+    summarizeIfNeeded(unit, settings, messages)
+      .catch(() => {
+        // 실패해도 대화는 그대로 돼요 (10분 뒤 다시 시도)
+        summarizeFailedAt.current = Date.now();
+      })
+      .finally(() => {
+        summarizing.current = false;
+      });
+  }, [messages, streaming, unit, settings]);
+
   async function handleSend(text: string) {
     const userMessage: ChatMessage = {
       id: crypto.randomUUID(),
@@ -135,8 +154,8 @@ export default function ChatRoom({
       return;
     }
 
-    const history = [...messages, userMessage]
-      .filter((m) => m.role !== "system")
+    // 장기 기억에 요약된 부분은 빼고 그 뒤 대화만 보내요 (비용 절감)
+    const history = unsummarized([...messages, userMessage], readMemory(unit.id))
       .slice(-LIMITS.historyMessages)
       .map((m) => ({
         role: m.role as "user" | "assistant",
@@ -318,8 +337,8 @@ export default function ChatRoom({
           type="button"
           onClick={() => setTweakOpen(true)}
           className="rounded-full p-2.5 text-ink-faint hover:bg-panel-2 hover:text-ink"
-          aria-label="팀 지침 조정"
-          title="팀 지침 조정 (말투·길이 등)"
+          aria-label="팀 지침·기억"
+          title="팀 지침·기억 (말투·길이, 장기 기억)"
         >
           <SlidersHorizontal className="h-4 w-4" />
         </button>

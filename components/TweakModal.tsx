@@ -5,7 +5,8 @@ import { RotateCcw, Sparkles } from "lucide-react";
 import Modal from "./ui/Modal";
 import { streamChat } from "@/lib/chat-client";
 import { getModel, resolveModelId } from "@/lib/models";
-import { STORAGE_KEYS, usePersistentState } from "@/lib/storage";
+import { notifyExternalChange, STORAGE_KEYS, usePersistentState } from "@/lib/storage";
+import { MEMORIES_KEY, MEMORY_LIMITS, readMemory, writeMemory } from "@/lib/memory";
 import { parseTweak, TUNER_UNIT, TWEAK_LIMITS, tunerPrompt, type UnitTweak } from "@/lib/unit-tweaks";
 import type { Settings, Unit } from "@/lib/types";
 
@@ -27,6 +28,17 @@ export default function TweakModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const [memory, setMemory] = useState(() => readMemory(unit.id));
+  const [memoryText, setMemoryText] = useState(memory?.summary ?? "");
+  const saveMemory = (summary: string | null) => {
+    const next = summary?.trim()
+      ? { summary: summary.trim().slice(0, MEMORY_LIMITS.summaryChars), upTo: memory?.upTo ?? 0, updatedAt: Date.now() }
+      : null;
+    writeMemory(unit.id, next);
+    notifyExternalChange([MEMORIES_KEY]);
+    setMemory(next ?? undefined);
+    setMemoryText(next?.summary ?? "");
+  };
 
   const save = (next: string) => {
     const value = next.trim().slice(0, TWEAK_LIMITS.chars);
@@ -94,7 +106,7 @@ export default function TweakModal({
 
   return (
     <Modal
-      title={`${unit.emoji} ${unit.name} 지침 조정`}
+      title={`${unit.emoji} ${unit.name} 지침·기억`}
       onClose={close}
       footer={
         <div className="flex items-center justify-end gap-2">
@@ -186,6 +198,50 @@ export default function TweakModal({
               </button>
             </div>
           </div>
+        )}
+      </section>
+
+      <section className="mt-4 rounded-2xl border border-line p-3">
+        <h3 className="text-sm font-bold">🧠 이 팀의 장기 기억</h3>
+        <p className="mt-1 text-xs text-ink-dim">
+          대화가 길어지면 오래된 부분을 자동으로 요약해 둬요 (가벼운 모델, 아주 저렴). 틀린 내용은 고치거나 지울 수 있어요.
+          대화 기록을 지워도 기억은 남아요.
+        </p>
+        {memory ? (
+          <>
+            <textarea
+              value={memoryText}
+              onChange={(e) => setMemoryText(e.target.value.slice(0, MEMORY_LIMITS.summaryChars))}
+              rows={6}
+              className="mt-2 w-full resize-y rounded-2xl bg-panel-2 p-3 text-sm outline-none focus:ring-2 focus:ring-signal/40"
+            />
+            <div className="mt-1 flex items-center gap-2">
+              <span className="mr-auto text-[10px] text-ink-faint">
+                {new Date(memory.updatedAt).toLocaleString("ko-KR")}에 정리
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm("이 팀의 기억을 지울까요? (대화 기록은 그대로예요)")) saveMemory(null);
+                }}
+                className="rounded-full px-3 py-1.5 text-xs font-semibold text-ink-faint hover:text-alert"
+              >
+                기억 지우기
+              </button>
+              <button
+                type="button"
+                disabled={memoryText.trim() === memory.summary.trim()}
+                onClick={() => saveMemory(memoryText)}
+                className="rounded-full bg-signal px-4 py-1.5 text-xs font-bold text-on-signal disabled:opacity-40"
+              >
+                기억 저장
+              </button>
+            </div>
+          </>
+        ) : (
+          <p className="mt-2 rounded-2xl bg-panel-2 p-3 text-xs text-ink-faint">
+            아직 기억이 없어요. 대화가 {MEMORY_LIMITS.trigger}개를 넘으면 자동으로 생겨요.
+          </p>
         )}
       </section>
     </Modal>

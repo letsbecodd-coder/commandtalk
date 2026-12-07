@@ -9,6 +9,8 @@ import SettingsModal from "./SettingsModal";
 import OperationBoard from "./OperationBoard";
 import FeedbackModal from "./FeedbackModal";
 import CostModal from "./CostModal";
+import BriefModal from "./BriefModal";
+import { BRIEF_KEY, type Brief } from "@/lib/memory";
 import type { FeedbackMemo } from "@/lib/feedback";
 import { useOperations } from "@/lib/use-operations";
 import { useWakeLock } from "@/lib/use-wake-lock";
@@ -49,6 +51,9 @@ export default function CommandCenter() {
   const [feedback, setFeedback] = usePersistentState<FeedbackMemo[]>(STORAGE_KEYS.feedback, []);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [costOpen, setCostOpen] = useState(false);
+  const [briefOpen, setBriefOpen] = useState(false);
+  // 읽기 전용 (쓰기는 BriefModal) — 저장되면 신호를 받아 다시 읽어요
+  const [brief] = usePersistentState<Brief>(BRIEF_KEY, { text: "", updatedAt: 0 });
   // 서버 동기화 (잠금 + Supabase 설정이 있을 때만 켜져요)
   const sync = useSync();
   // 모바일 채팅 화면에서 ☰로 여는 팀 목록 드로어
@@ -138,6 +143,11 @@ export default function CommandCenter() {
         setDrawerOpen(false);
         setCostOpen(true);
       }}
+      onOpenBrief={() => {
+        setDrawerOpen(false);
+        setBriefOpen(true);
+      }}
+      briefFilled={Boolean(brief.text?.trim())}
       theme={theme}
       onThemeChange={setTheme}
     />
@@ -203,6 +213,8 @@ export default function CommandCenter() {
           <EmptyState />
         )}
       </main>
+
+      {briefOpen && <BriefModal onClose={() => setBriefOpen(false)} />}
 
       {costOpen && <CostModal units={units} onClose={() => setCostOpen(false)} />}
 
