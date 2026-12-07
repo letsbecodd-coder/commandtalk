@@ -68,7 +68,7 @@
 
 ## 남은 단계 (제안 순서, 대표 승인 필요)
 
-> 2026-12-08 대표 승인 순서: R(간소화) ✅ → C 아이디어 보관함 ✅ → F0 자동 검사 ✅ → **F 자동 제작**(F1 ✅ F2 ✅) → C+ 신호→아이디어 → E 아침 브리핑·텔레그램 → D 요청 접수 사이트. B4는 F 뒤에 다시 판단, G는 보류.
+> 2026-12-08 대표 승인 순서: R(간소화) ✅ → C 아이디어 보관함 ✅ → F0 자동 검사 ✅ → **F 자동 제작**(F1 ✅ F2 ✅ F3 ✅ · F4 남음) → C+ 신호→아이디어 → E 아침 브리핑·텔레그램 → D 요청 접수 사이트. B4는 F 뒤에 다시 판단, G는 보류.
 > 아래 단계 설명에 남은 옛 팀 이름은 새 구조로 읽어요: 리서치팀·기획실장 → 💡 기획, 리스크관리팀·성과분석팀 → 🔍 검증, 개발팀 → 🛠️ 개발.
 
 ### R. 간소화 — 톡방 3개 ✅ 완료 (2026-12-08)
@@ -229,11 +229,11 @@
 - 같이 넣음: 기획 맥락에 보관함(거절·대기 아이디어 → 다시 제안 금지), 저장소 README 앞부분(숨은 주석·이미지·코드 제거, 1200자) — 가져오기 때 자동 + [📖 README 읽어 오기]
 - 주의: 비공개 저장소로 넓히면 검사 결과 읽기 권한(Checks)이 필요할 수 있음 — F4 때 확인
 
-**F3 — 코드 완료, 대표 설정 대기 (2026-12-08)**
+**F3 ✅ 완료 (2026-12-08)** — 앱에서 "제목 글씨 크게 키우기" → PR #10 → 👀 미리보기 확인 → ✅ 합치기 승인 → main에 squash 반영까지 확인
 - 문제 발견: AI 커밋·PR이 Actions 기본 키(GITHUB_TOKEN)로 만들어지면 GitHub가 검사를 정상 경로로 안 붙임 → workflow_dispatch로 직접 돌린 검사는 main 잠금이 인정 안 함(PR #7에서 확인, 빈 커밋 push로 통과시킴)
 - 해결: ct-sandbox의 PR 만들기 단계를 대표 토큰 `CT_BOT_TOKEN`(저장소 Secret, ct-sandbox만, Pull requests 쓰기·Contents 읽기)으로 → pull_request 검사가 정상으로 돎. check.yml은 push·pull_request·수동
 - 앱: 상태가 🟢일 때 [✅ 합치기 승인] (PUT /api/tools/build) — 서버가 다시 확인: 허용 저장소, AI 제작 브랜치(`claude/issue-N`)의 PR, main 대상, 검사 "검사" 통과 → squash 합치기(head sha 고정). GitHub main 잠금이 한 번 더 막음
-- [👀 미리보기]: GitHub deployments에 Vercel이 남긴 주소 (저장소를 Vercel에 연결했을 때만)
+- [👀 미리보기]: PR에 vercel[bot]이 단 댓글의 [Preview] 주소(작성자 vercel[bot]·https·*.vercel.app만, vercel.live/open-feedback 링크는 풀어서) → 없으면 GitHub 배포 기록. Vercel은 GitHub 배포 기록을 안 남겼음. Vercel 프로젝트 `ct-sandbox`(중복 `ct-sandbox-plqt`는 삭제)
 - 제작 토큰(`GITHUB_BUILD_TOKEN`) 권한 추가 필요: Contents 읽기·쓰기, Pull requests 읽기·쓰기, Deployments 읽기
 
 ---
@@ -275,6 +275,7 @@ Claude는 대표의 계정에 로그인할 수 없어요. 그래서 **본인 확
 - [x] GitHub 토큰을 "모든 저장소 + 읽기 전용"(Contents·Metadata Read-only)으로 교체 (2026-12-08). 개발팀 PR 올리기는 이 토큰으로 안 됨(일시 중지 상태라 영향 없음). F단계에서 쓰기 권한은 따로 안전하게 설계
 - [ ] **2027년 3월 초 GitHub 읽기 토큰 만료** → 같은 방법으로 새로 만들어 앱 설정에 넣기 (폰·PC 각각)
 - [x] (F2) ct-sandbox 전용 제작 토큰 → Vercel Production `GITHUB_BUILD_TOKEN`·`BUILD_REPOS` → 재배포 (2026-12-08)
+- [ ] **2027년 3월 7일쯤 ct-sandbox 저장소 Secret `CT_BOT_TOKEN`(ct-sandbox PR 만들기, 90일) 만료** → 새로 만들어 Secret 교체
 - [ ] **2027년 3월 7일쯤 제작 토큰(CommandTalk 자동 제작, 90일) 만료** → 같은 권한으로 새로 만들어 Vercel에 교체 + 재배포
 - [ ] (C단계) 네이버·유튜브·카카오 API 키 발급
 - [ ] (D단계) 텔레그램 봇 만들기 (BotFather)
