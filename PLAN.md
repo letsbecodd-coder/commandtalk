@@ -68,7 +68,7 @@
 
 ## 남은 단계 (제안 순서, 대표 승인 필요)
 
-> 2026-12-08 대표 승인 순서: R(간소화) ✅ → C 아이디어 보관함 ✅ → **F0 자동 검사**(진행 중) → F 자동 제작 → C+ 신호→아이디어 → E 아침 브리핑·텔레그램 → D 요청 접수 사이트. B4는 F 뒤에 다시 판단, G는 보류.
+> 2026-12-08 대표 승인 순서: R(간소화) ✅ → C 아이디어 보관함 ✅ → F0 자동 검사 ✅ → **F 자동 제작**(F1 ✅) → C+ 신호→아이디어 → E 아침 브리핑·텔레그램 → D 요청 접수 사이트. B4는 F 뒤에 다시 판단, G는 보류.
 > 아래 단계 설명에 남은 옛 팀 이름은 새 구조로 읽어요: 리서치팀·기획실장 → 💡 기획, 리스크관리팀·성과분석팀 → 🔍 검증, 개발팀 → 🛠️ 개발.
 
 ### R. 간소화 — 톡방 3개 ✅ 완료 (2026-12-08)
@@ -204,7 +204,7 @@
 - 의사결정 일지: 결정과 근거를 기록하고, N주 뒤 회고 알림
 - 하루 실행 횟수 제한, 월 예산 표시
 
-### F0. ⭐ 자동 검사 (F 전에 필수) — 진행 중
+### F0. ⭐ 자동 검사 (F 전에 필수) — ✅ 완료 (main 보호는 F에서 저장소별로)
 - ✅ `.github/workflows/check.yml` "자동 검사": PR과 main·develop 푸시마다 타입 검사 → 린트 → 테스트 → 빌드. 비밀 값 안 씀, 권한 읽기 전용, 공식 액션은 커밋 해시로 고정
 - ✅ 테스트를 저장소로 옮김: `tests/*.test.ts` (jiti로 실행, `npm test`). 한 번에 다: `npm run check`
 - ⬜ main 브랜치 보호 (PR + 자동 검사 통과 필수) — F에서 AI가 PR을 올리기 시작할 때 켜기. 켜면 지금처럼 develop→main 직접 푸시가 막히니, 그때부터 Claude 작업도 PR로 올리고 검사 통과 후 합치기
@@ -212,6 +212,16 @@
 ### F. 자동 제작 파이프라인
 카드 [승인] → 개발팀 지시서 → GitHub 이슈 → GitHub Actions의 Claude Code Action이 PR 생성 → Vercel 미리보기 → 앱에서 [머지 승인] → 배포
 - 승인 지점 2번, main 직접 푸시 금지, 돈 관련 프로젝트 제외
+
+**설계 (2026-12-08 대표 승인)**: F1 연습 저장소에 장치 설치 → F2 앱 [🚀 AI에게 만들게 하기] → F3 [✅ 합치기 승인]·미리보기 → F4 다른 저장소로 확대. 이 앱(commandtalk) 자체는 제외.
+
+**F1 ✅ 완료 (2026-12-08)** — 연습 저장소 `letsbecodd-coder/ct-sandbox` (공개, 순수 HTML·JS, 로컬 사본 `C:SERSSER-SANDBOX`)
+- `.github/workflows/ct-build.yml` "AI 제작": 이슈에 `ct-build` 라벨 + 붙인 사람이 저장소 주인일 때만 → Claude Code Action(v1.0.296 해시 고정, sonnet, 최대 40턴, 30분) → 새 브랜치 `claude/issue-N-시각` → 다음 단계가 GitHub API로 브랜치를 찾아 PR 생성 + `check.yml`을 workflow_dispatch로 직접 시작
+- `check.yml` "자동 검사"(잡 이름 `검사`): push·workflow_dispatch만 (pull_request 이벤트는 승인 대기로 필수 검사를 막아서 뺌)
+- 대표가 한 설정: Claude GitHub App(이 저장소만), Anthropic 워크스페이스 `자동 제작`(월 $10 한도) 키 → 저장소 Secret `ANTHROPIC_API_KEY`, 룰셋 `main 잠금`(PR 필수·승인 0·필수 검사 `검사`·삭제/강제 푸시 금지·예외 없음), Actions 설정 "Allow GitHub Actions to create and approve pull requests"
+- 배운 것: ① `label_trigger` 기본값이 `claude`라서 꼭 지정 ② AI 커밋은 기본 키로 올라가 다른 검사를 안 깨움 → 검사를 직접 시작 ③ 저장소 설정 변경도 main 잠금 때문에 PR로 올리고 대표가 합침
+- 첫 결과: 이슈 #1 "버튼 누를 때마다 횟수 세기" → AI 작업 약 20초 → PR #4 → 검사 통과 → 대표 합침 ✅
+- F2에서 할 것: 쓰기 토큰은 Vercel Production 서버 전용(이 저장소들만, Issues RW·PR RW·Contents RW·Actions R), 하루 실행 횟수 제한, 💰 작업물 제외, 거절 아이디어 목록을 기획 맥락에 넣기, 저장소 README 앞부분 저장
 
 ---
 
