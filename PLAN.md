@@ -236,6 +236,8 @@ Claude는 대표의 계정에 로그인할 수 없어요. 그래서 **본인 확
 - [x] (B단계) Supabase 프로젝트 만들기 + Vercel Production에 `SUPABASE_URL`·`SUPABASE_SECRET_KEY`
 - [x] (B단계) Supabase SQL Editor에 동기화 설치 SQL 실행 (대표: "등록했다")
 - [x] (B단계) 동기화 칸 초록 "켜짐" 확인
+- [x] GitHub 토큰을 "모든 저장소 + 읽기 전용"(Contents·Metadata Read-only)으로 교체 (2026-12-08). 개발팀 PR 올리기는 이 토큰으로 안 됨(일시 중지 상태라 영향 없음). F단계에서 쓰기 권한은 따로 안전하게 설계
+- [ ] **2027년 3월 초 GitHub 읽기 토큰 만료** → 같은 방법으로 새로 만들어 앱 설정에 넣기 (폰·PC 각각)
 - [ ] (C단계) 네이버·유튜브·카카오 API 키 발급
 - [ ] (D단계) 텔레그램 봇 만들기 (BotFather)
 - [ ] (E단계) AI 제공자에서 자동 작업 전용 키 발급 + 월 사용 한도 설정
