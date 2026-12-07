@@ -30,6 +30,13 @@ async function call<T>(method: string, body?: unknown): Promise<T> {
     headers: body === undefined ? undefined : { "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
+    // 응답이 없으면 25초 뒤 포기 ("확인 중…"에서 멈추지 않게)
+    signal: AbortSignal.timeout(25_000),
+  }).catch((err: unknown) => {
+    throw new HttpError(
+      err instanceof DOMException && err.name === "TimeoutError" ? "서버 응답이 없어요. 잠시 뒤 다시 눌러 주세요." : "인터넷 연결을 확인해 주세요.",
+      0,
+    );
   });
   const data = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
   if (res.status === 401) throw new HttpError("로그인이 풀렸어요. 새로고침해서 다시 로그인해 주세요.", 401);

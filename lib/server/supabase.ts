@@ -12,16 +12,17 @@ export interface SupabaseConfig {
 }
 
 export function supabaseConfig(): SupabaseConfig | null {
-  const url = process.env.SUPABASE_URL?.trim().replace(/\/+$/, "");
+  const raw = process.env.SUPABASE_URL?.trim();
   const key = process.env.SUPABASE_SECRET_KEY?.trim();
-  if (!url || !key) return null;
+  if (!raw || !key) return null;
   try {
-    const u = new URL(url);
+    // "https://xxxx.supabase.co/rest/v1/"처럼 뒤에 경로가 붙어 있어도 앞부분(origin)만 써요
+    const u = new URL(raw);
     if (u.protocol !== "https:") return null;
+    return { url: u.origin, key };
   } catch {
     return null;
   }
-  return { url, key };
 }
 
 export class SupabaseError extends Error {
@@ -62,8 +63,14 @@ export async function supabaseFetch<T>(
     // 응답 원문은 돌려주지 않아요 (내부 정보 노출 방지). 흔한 경우만 안내해요.
     const body = (await res.json().catch(() => null)) as { code?: string } | null;
     if (res.status === 401 || res.status === 403) throw new SupabaseError("Supabase 키가 맞지 않아요.", 502);
-    if (res.status === 404 || body?.code === "PGRST202" || body?.code === "42P01" || body?.code === "PGRST205") {
+    if (body?.code === "PGRST202" || body?.code === "42P01" || body?.code === "PGRST205") {
       throw new SupabaseError("Supabase에 동기화 설치 SQL을 아직 안 넣었어요.", 503);
+    }
+    if (res.status === 404) {
+      throw new SupabaseError("Supabase 주소를 찾지 못했어요. Vercel의 SUPABASE_URL이 Project URL(https://….supabase.co)인지 확인해 주세요.", 502);
+    }
+    if (body?.code === "42501") {
+      throw new SupabaseError("Supabase 권한 오류예요. 설치 SQL을 한 번 더 Run 해 주세요.", 502);
     }
     throw new SupabaseError(`Supabase 오류 (${res.status})`, 502);
   }
