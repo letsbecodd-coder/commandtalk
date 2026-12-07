@@ -48,6 +48,8 @@ export interface WorkTask {
   devBrief?: string;
   /** 🚀 자동 제작 기록 (F2) */
   build?: TaskBuild;
+  /** 왜 만드나요 (아이디어에서 왔으면 승인 기준표) */
+  why?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -281,14 +283,16 @@ export function devBriefPrompt(work: Work, task: WorkTask, performance: Performa
     workSheet(work, performance),
     "",
     `[이번에 할 일] ${task.text}`,
+    task.why ? `[왜 만드나요 — 승인 기준표]\n${task.why}` : "",
     "",
     "이 할 일을 개발 AI(Claude Code)에게 맡길 '개발 지시서'를 마크다운으로 써 주세요. 아래 항목을 꼭 넣어요:",
     "## 목표 (한두 줄)",
     "## 대상 저장소와 범위 (건드릴 곳 / 건드리지 말 곳)",
     "## 할 일 단계",
     "## 완료 기준 (대표님이 눈으로 확인할 방법 포함)",
-    "## 지킬 것: main에 직접 올리지 말고 새 브랜치 + PR, 비밀값(키·비밀번호)을 코드에 넣지 않기" +
+    "## 지킬 것: main에 직접 올리지 말고 새 브랜치 + PR, 비밀값(키·비밀번호)을 코드에 넣지 않기, 이메일 같은 개인정보를 모으는 기능은 넣지 않기" +
       (work.money ? ", 돈이 걸린 작업물이므로 자동 배포·실거래 실행 금지" : ""),
+    "첫 버전은 '원툴'로: 로그인·DB·결제 없이 기능 하나(계산기·변환기·생성기·분석기처럼)만, 하루 안에 끝날 크기로 범위를 줄이세요. 새 앱·새 페이지면 제목·설명 메타 태그와 공유 미리보기(og) 태그, 화면 안 한두 줄 사용법을 넣으세요.",
     "추측이 필요한 부분은 '확인 필요'로 표시하세요. 아래 형식으로만 감싸 주세요.",
     "```devbrief",
     "(지시서 전체)",

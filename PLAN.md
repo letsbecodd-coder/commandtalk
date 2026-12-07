@@ -236,6 +236,13 @@
 - [👀 미리보기]: PR에 vercel[bot]이 단 댓글의 [Preview] 주소(작성자 vercel[bot]·https·*.vercel.app만, vercel.live/open-feedback 링크는 풀어서) → 없으면 GitHub 배포 기록. Vercel은 GitHub 배포 기록을 안 남겼음. Vercel 프로젝트 `ct-sandbox`(중복 `ct-sandbox-plqt`는 삭제)
 - 제작 토큰(`GITHUB_BUILD_TOKEN`) 권한 추가 필요: Contents 읽기·쓰기, Pull requests 읽기·쓰기, Deployments 읽기
 
+**⚡ 빠른 개선 묶음 ✅ (2026-12-08, Gemini 피드백 반영)**
+- 기획: "원툴" 우선(로그인·DB·결제 없이 기능 하나), 구체적 불만 문구에서 출발, 개인정보 수집 아이디어 피하기
+- 아이디어 카드에 수익 모델(revenue)·기존 대안의 한계(alternatives) 추가 → 승인하면 할 일에 "왜 만드나요(승인 기준표)" 스냅숏(`task.why`) → 개발 지시서·이슈 본문 → (ct-sandbox) PR 본문까지
+- 개발 지시서: 원툴 범위, 새 페이지면 SEO·og 태그·사용법, 개인정보 수집 금지
+- ct-sandbox CLAUDE.md에 같은 규칙. 반응 측정은 Vercel Web Analytics(무료)로, 이메일 수집 대신 클릭 수만
+- 거절: 커뮤니티(레딧·블라인드·클리앙·카페) 글 긁어 오기 → C+에서 네이버 검색 API·유튜브·HN 등 공식 API로 같은 효과
+
 ---
 
 ### G. 앱 자가 수정 (보류, 2026-12-07 결정)

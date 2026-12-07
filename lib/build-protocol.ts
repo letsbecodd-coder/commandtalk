@@ -90,7 +90,7 @@ export interface BuildStatusResponse {
 export const BUILD_BRANCH_RE = /^(claude\/)?issue-\d+(-|$)/;
 
 /** 이슈 본문: 대표가 승인한 개발 지시서 + 작업물 정보 */
-export function buildIssueBody(work: { name: string; summary: string }, task: { text: string; devBrief?: string }): string {
+export function buildIssueBody(work: { name: string; summary: string }, task: { text: string; devBrief?: string; why?: string }): string {
   return [
     `> CommandTalk에서 대표가 승인한 자동 제작 요청이에요. 작업물: **${work.name}**`,
     work.summary ? `> ${work.summary.replace(/\n/g, " ").slice(0, 300)}` : "",
@@ -98,6 +98,7 @@ export function buildIssueBody(work: { name: string; summary: string }, task: { 
     `## 할 일`,
     task.text,
     "",
+    ...(task.why ? ["## 왜 만드나요 (승인 기준표)", task.why, ""] : []),
     "## 개발 지시서",
     task.devBrief ?? "(지시서 없음 — 할 일 내용대로 가장 작게 만들어 주세요)",
   ]

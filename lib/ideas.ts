@@ -34,6 +34,10 @@ export interface Idea {
   effort: "S" | "M" | "L";
   lifespan?: "short" | "seasonal" | "long";
   money: boolean;
+  /** 어떻게 돈이 되는지 (없으면 빈칸) */
+  revenue?: string;
+  /** 이미 있는 대안과 그 한계 */
+  alternatives?: string;
   sources: { title: string; url: string }[];
   origin: IdeaOrigin;
   verdict?: IdeaVerdict;
@@ -115,6 +119,8 @@ export function parseIdeas(reply: string, searchResults: SearchSource[] | undefi
       effort,
       lifespan,
       money: x.money === true,
+      revenue: String(x.revenue ?? "").trim().slice(0, IDEA_LIMITS.textChars) || undefined,
+      alternatives: String(x.alternatives ?? "").trim().slice(0, IDEA_LIMITS.textChars) || undefined,
       sources,
       origin: "planning",
       status: "new",
@@ -155,6 +161,7 @@ export function verifyPrompt(ideas: Idea[]): string {
         `[${n + 1}] ${i.title}`,
         `불편: ${i.pain || "(없음)"}`,
         `만들 것: ${i.summary || "(없음)"}`,
+        `수익 모델: ${i.revenue || "(없음)"} / 기존 대안의 한계: ${i.alternatives || "(없음)"}`,
         `연결: ${i.workName ? `기존 작업물 ${i.workName}` : "새 작업물"} / 난이도 ${EFFORT_LABEL[i.effort]}${i.money ? " / 💰 돈 관련" : ""}`,
         `근거: ${i.sources.map((s) => `${s.title} (${s.url})`).join(" / ") || "(없음 — 대표 메모)"}`,
       ].join("\n"),
@@ -192,11 +199,12 @@ export function parseVerdicts(text: string, ideas: Idea[], now = Date.now()): Re
 /** 승인: 연결 작업물에 할 일을 넣거나 새 작업물을 만들어요. 바뀐 작업물 목록과 연결된 작업물 id를 돌려줘요 */
 export function applyApproval(idea: Idea, works: Work[]): { works: Work[]; workId: string } {
   const taskText = `${idea.title}${idea.summary ? ` — ${idea.summary}` : ""}`.slice(0, WORK_LIMITS.taskChars);
+  const why = ideaScorecard(idea);
   const target = idea.workId ? works.find((w) => w.id === idea.workId) : undefined;
   if (target) {
     const updated = touch(
       target,
-      { tasks: [newTask(taskText, "ai"), ...target.tasks].slice(0, WORK_LIMITS.tasks), status: target.status === "launched" ? "improving" : target.status },
+      { tasks: [{ ...newTask(taskText, "ai"), why }, ...target.tasks].slice(0, WORK_LIMITS.tasks), status: target.status === "launched" ? "improving" : target.status },
       `아이디어 승인: ${idea.title.slice(0, 30)}`,
     );
     return { works: works.map((w) => (w.id === target.id ? updated : w)), workId: target.id };
@@ -206,7 +214,7 @@ export function applyApproval(idea: Idea, works: Work[]): { works: Work[]; workI
     ...base,
     summary: [idea.summary, idea.pain && `(불편: ${idea.pain})`].filter(Boolean).join(" ").slice(0, WORK_LIMITS.summaryChars),
     money: idea.money,
-    tasks: [newTask(`첫 버전 만들기: ${idea.summary || idea.title}`, "ai")],
+    tasks: [{ ...newTask(`첫 버전 만들기: ${idea.summary || idea.title}`, "ai"), why }],
     log: [{ at: base.createdAt, text: `아이디어에서 시작: ${idea.title.slice(0, 30)}` }],
   };
   return { works: [created, ...works].slice(0, WORK_LIMITS.works), workId: created.id };
@@ -248,4 +256,20 @@ export function buildIdeasContext(): string | undefined {
     .filter(Boolean)
     .join("\n")
     .slice(0, 3000);
+}
+
+/** 승인 기준표: 아이디어 카드 → 할 일·이슈·PR에 붙는 "왜 만드나요" */
+export function ideaScorecard(idea: Idea): string {
+  return [
+    `- 아이디어: ${idea.title}`,
+    `- 누가 어떤 불편을: ${idea.pain || "(미정)"}`,
+    `- 만들 것: ${idea.summary || "(미정)"}`,
+    `- 수익 모델: ${idea.revenue || "(미정)"}`,
+    `- 기존 대안의 한계: ${idea.alternatives || "(미정)"}`,
+    `- 난이도: ${EFFORT_LABEL[idea.effort]}${idea.money ? " · 💰 돈 관련(참고용, 자동 배포 제외)" : ""}`,
+    idea.sources.length ? `- 근거: ${idea.sources.map((s) => `[${s.title.replace(/[[\]]/g, "")}](${s.url})`).join(", ")}` : "- 근거: 대표 메모 (근거 없음)",
+    idea.verdict ? `- 🔍 검증: ${VERDICT_LABEL[idea.verdict.level]} — ${idea.verdict.text}` : "- 🔍 검증: 아직 안 받음",
+  ]
+    .join("\n")
+    .slice(0, 1500);
 }

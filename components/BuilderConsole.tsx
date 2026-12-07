@@ -886,6 +886,12 @@ function WorkDetail({
                     </button>
                   </div>
                 )}
+                {t.why && t.status !== "done" && (
+                  <details className="mt-2 rounded-xl bg-panel px-3 py-2 text-[11px] text-ink-dim">
+                    <summary className="cursor-pointer font-semibold">📋 왜 만드나요 (승인 기준표)</summary>
+                    <p className="mt-1 whitespace-pre-wrap">{t.why}</p>
+                  </details>
+                )}
                 {openBrief === t.id && t.devBrief && (
                   <div className="mt-2 rounded-xl bg-panel p-3 text-sm">
                     <Markdown text={t.devBrief} />

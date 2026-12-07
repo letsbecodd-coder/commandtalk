@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { parseIdeas, hideIdeasBlock, parseVerdicts, applyApproval, memoIdea } from "../lib/ideas";
+import { parseIdeas, hideIdeasBlock, parseVerdicts, applyApproval, memoIdea, ideaScorecard } from "../lib/ideas";
+import { buildIssueBody } from "../lib/build-protocol";
 import { newWork } from "../lib/works";
 import { SYNC_KEY_RE } from "../lib/sync-protocol";
 import { mergeRow } from "../lib/sync-rows";
@@ -12,7 +13,7 @@ const search = [
 ];
 const reply = `좋은 아이디어 3개예요.\n\n\`\`\`ideas
 [
- {"title":"헬스장 빈자리 알림","pain":"붐빌 때 헛걸음","summary":"앱","work":"","effort":"S","lifespan":"long","money":false,"sources":["https://example.com/a","https://fake.com/made-up"]},
+ {"title":"헬스장 빈자리 알림","pain":"붐빌 때 헛걸음","summary":"앱","work":"","effort":"S","lifespan":"long","money":false,"revenue":"헬스장 광고","alternatives":"전화 문의뿐","sources":["https://example.com/a","https://fake.com/made-up"]},
  {"title":"게임에 랭킹 추가","pain":"재방문 낮음","summary":"랭킹","work":"lupin-game","effort":"M","money":false,"sources":["https://news.example.org/x"]},
  {"title":"지어낸 근거","pain":"","summary":"","work":"","effort":"X","sources":["https://fake.com/1"]},
  {"title":"코인 봇","pain":"","summary":"","work":"","effort":"L","money":true,"sources":["javascript:alert(1)"]}
@@ -59,4 +60,15 @@ const newer = { ...p.ideas[0], status: "approved", updatedAt: 2 };
 const merged = mergeRow("ideas", [older], [newer, p.ideas[1]], false) as typeof p.ideas;
 assert.equal(merged.length, 2);
 assert.equal(merged.find((i) => i.id === older.id)!.status, "approved");
+// 수익 모델·대안 + 승인 기준표가 할 일 → 이슈까지
+assert.equal(p.ideas[0].revenue, "헬스장 광고");
+assert.equal(p.ideas[0].alternatives, "전화 문의뿐");
+assert.equal(p.ideas[1].revenue, undefined);
+const card = ideaScorecard({ ...p.ideas[0], verdict: v[p.ideas[0].id] });
+assert.ok(card.includes("수익 모델: 헬스장 광고") && card.includes("전화 문의뿐") && card.includes("✅ 진행 괜찮음") && card.includes("](https://example.com/a/)"));
+assert.equal(a1.works[0].tasks[0].why, ideaScorecard(p.ideas[0]));
+assert.ok(a2.works[0].tasks[0].why!.includes("게임에 랭킹 추가"));
+const issue = buildIssueBody(a1.works[0], a1.works[0].tasks[0]);
+assert.ok(issue.includes("## 왜 만드나요") && issue.includes("헬스장 광고"));
+assert.ok(!buildIssueBody(lupin, { text: "그냥 할 일" }).includes("왜 만드나요"));
 console.log("ideas-test ok");

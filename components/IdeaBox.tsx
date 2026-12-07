@@ -228,6 +228,8 @@ function IdeaCard({
       <h3 className="text-[15px] font-extrabold leading-snug">{idea.title}</h3>
       {idea.pain && <p className="text-sm text-ink-dim">😣 {idea.pain}</p>}
       {idea.summary && idea.summary !== idea.title && <p className="whitespace-pre-wrap text-sm">🛠️ {idea.summary}</p>}
+      {idea.revenue && <p className="text-sm text-ink-dim">💵 {idea.revenue}</p>}
+      {idea.alternatives && <p className="text-sm text-ink-dim">🆚 {idea.alternatives}</p>}
 
       {idea.sources.length > 0 && (
         <ul className="space-y-0.5 text-xs">
