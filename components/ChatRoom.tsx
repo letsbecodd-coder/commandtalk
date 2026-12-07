@@ -41,6 +41,11 @@ interface Props {
   onClear: () => void;
   onCreateUnit: (unit: Unit) => void;
   onOpenUnit: (unitId: string) => void;
+  /** 답변을 🔍 검증 톡방으로 넘기기 (기획·개발 톡방에서만) */
+  onVerify?: (text: string) => void;
+  /** 다른 톡방에서 넘어온 요청: 방이 열리면 한 번 자동으로 보내요 */
+  autoSend?: string | null;
+  onAutoSent?: () => void;
 }
 
 export default function ChatRoom({
@@ -54,6 +59,9 @@ export default function ChatRoom({
   onClear,
   onCreateUnit,
   onOpenUnit,
+  onVerify,
+  autoSend,
+  onAutoSent,
 }: Props) {
   const model = getModel(resolveModelId(unit, settings));
   const [tweakOpen, setTweakOpen] = useState(false);
@@ -120,6 +128,16 @@ export default function ChatRoom({
 
   // 방을 떠나면 진행 중인 응답을 중단 (받은 부분까지는 저장돼요)
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  // 다른 톡방에서 넘어온 검증 요청은 방이 열리면 한 번만 자동으로 보내요
+  const autoSentRef = useRef(false);
+  useEffect(() => {
+    if (!autoSend || autoSentRef.current) return;
+    autoSentRef.current = true;
+    onAutoSent?.();
+    void handleSend(autoSend);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoSend]);
 
   // 🧠 대화가 길어지면 답변이 끝난 뒤 오래된 부분을 장기 기억으로 요약 (가벼운 모델 1회)
   const summarizing = useRef(false);
@@ -312,7 +330,7 @@ export default function ChatRoom({
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.9rem] bg-panel-2 text-xl shadow-soft">{unit.emoji}</span>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[15px] font-extrabold">
-            <span className="mr-1 text-signal">#{unit.number}</span>
+            {(unit.legacy || unit.custom) && <span className="mr-1 text-signal">#{unit.number}</span>}
             {unit.name}
           </h2>
           <p className="flex flex-wrap items-center gap-x-2 text-[10px] font-semibold text-ink-faint">
@@ -392,6 +410,11 @@ export default function ChatRoom({
                   onRate={
                     m.role === "assistant" && m.meta
                       ? (rating) => onUpdate(m.id, (x) => (x.meta ? { ...x, meta: { ...x.meta, rating } } : x))
+                      : undefined
+                  }
+                  onVerify={
+                    onVerify && m.role === "assistant" && m.meta && !streaming
+                      ? () => onVerify(`🔍 아래 ${unit.emoji} ${unit.name} 답변을 검증해 주세요. (약점·리스크, 사실·출처, 코드가 있으면 코드 문제까지)\n\n---\n${m.content.slice(0, 15_000)}`)
                       : undefined
                   }
                 />

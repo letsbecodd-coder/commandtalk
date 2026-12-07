@@ -11,6 +11,7 @@ export default function MessageBubble({
   streaming = false,
   statusText,
   onRate,
+  onVerify,
 }: {
   message: ChatMessage;
   unit: Unit;
@@ -19,6 +20,8 @@ export default function MessageBubble({
   statusText?: string;
   /** 👍👎 평가 (같은 버튼을 다시 누르면 취소) */
   onRate?: (rating: "up" | "down" | undefined) => void;
+  /** 이 답변을 🔍 검증 톡방으로 넘기기 */
+  onVerify?: () => void;
 }) {
   if (message.role === "system") {
     return (
@@ -113,6 +116,16 @@ export default function MessageBubble({
                   </button>
                 ))}
               </span>
+            )}
+            {onVerify && (
+              <button
+                type="button"
+                onClick={onVerify}
+                className="ml-1 rounded-full bg-panel-2 px-2 py-0.5 text-[10px] font-bold text-ink-dim hover:text-signal"
+                title="이 답변을 검증 톡방에서 점검받아요 (AI 1회)"
+              >
+                🔍 검증 받기
+              </button>
             )}
           </p>
         )}

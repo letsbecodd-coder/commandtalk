@@ -124,6 +124,25 @@ export function touch(work: Work, patch: Partial<Work>, logText?: string): Work 
 export const kindOf = (k: WorkKind) => WORK_KINDS.find((x) => x.id === k) ?? WORK_KINDS[4];
 export const statusOf = (s: WorkStatus) => WORK_STATUSES.find((x) => x.id === s) ?? WORK_STATUSES[0];
 
+/** 세 톡방이 공통으로 아는 작업물 목록 (짧게) */
+export function buildWorksContext(): string {
+  let works: Work[] = [];
+  try {
+    if (typeof window !== "undefined") {
+      const v = JSON.parse(window.localStorage.getItem(WORKS_KEY) ?? "[]") as unknown;
+      if (Array.isArray(v)) works = v as Work[];
+    }
+  } catch {
+    // 무시
+  }
+  if (!works.length) return "[작업물 목록] 아직 없음 (대표님이 🏗️ 작업물 화면에서 등록하거나 GitHub에서 가져올 수 있어요)";
+  const lines = works.slice(0, 40).map((w) => {
+    const open = (w.tasks ?? []).filter((t) => t.status !== "done").length;
+    return `- ${kindOf(w.kind).emoji} ${w.name} [${statusOf(w.status).label}] ${w.repo || "저장소 없음"}${w.money ? " 💰돈" : ""} — ${(w.summary || "설명 없음").replace(/\s+/g, " ").slice(0, 80)} / 남은 할 일 ${open}개`;
+  });
+  return `[작업물 목록 — 대표님이 만든 것·만드는 것]\n${lines.join("\n")}`.slice(0, 5000);
+}
+
 // ───────────── GitHub에서 가져오기 ─────────────
 
 export const GITHUB_OWNER_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;

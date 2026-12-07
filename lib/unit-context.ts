@@ -1,11 +1,11 @@
 "use client";
 
-import { buildRosterContext } from "./custom-units";
 import { DEFAULT_ASSETS, STORAGE_KEYS, readJSON } from "./storage";
 import { formatWon, projectGoal } from "./format";
 import { buildPerformanceContext } from "./performance";
 import { buildRatingContext, buildTweakContext } from "./unit-tweaks";
 import { briefContext, memoryContext } from "./memory";
+import { buildWorksContext } from "./works";
 import type { AssetState, PerformanceItem, Settings, Unit } from "./types";
 
 /** 방별 추가 맥락: 회계팀은 잔고, 성과분석팀은 성과 보드, 개발팀은 대상 저장소, 기획실장은 현재 조직도 */
@@ -19,7 +19,12 @@ export function buildContext(unit: Unit, settings: Settings, units: Unit[]): str
 }
 
 function baseContext(unit: Unit, settings: Settings, units: Unit[]): string | undefined {
-  if (unit.id === "chief") return buildRosterContext(units);
+  // 기획·개발·검증은 작업물 목록을 늘 알아요
+  const works = unit.legacy || unit.custom ? undefined : buildWorksContext();
+  return [legacyContext(unit, settings, units), works].filter(Boolean).join("\n\n") || undefined;
+}
+
+function legacyContext(unit: Unit, settings: Settings, units: Unit[]): string | undefined {
   if (unit.panel === "performance") {
     return [
       buildPerformanceContext(readJSON<PerformanceItem[]>(STORAGE_KEYS.performance, [])),

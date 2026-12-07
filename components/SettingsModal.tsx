@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Cloud, Eye, EyeOff, KeyRound, Lock, Palette, ShieldAlert, Cpu, UserMinus } from "lucide-react";
-import { boardUrlProblem, buildInstallSql, generateBoardSecret, isValidBoardSecret } from "@/lib/board-client";
+import { Check, Eye, EyeOff, KeyRound, Lock, Palette, ShieldAlert, Cpu, UserMinus } from "lucide-react";
 import { OP_LIMITS } from "@/lib/operations";
 import Modal from "./ui/Modal";
 import InstallCard from "./pwa/InstallCard";
@@ -25,8 +24,8 @@ const KEY_FIELDS: { key: keyof ApiKeys; label: string; hint: string }[] = [
   { key: "anthropic", label: "ANTHROPIC_API_KEY", hint: "Claude 모델" },
   { key: "openai", label: "OPENAI_API_KEY", hint: "GPT 모델" },
   { key: "gemini", label: "GEMINI_API_KEY", hint: "Gemini 모델" },
-  { key: "github", label: "GITHUB_TOKEN", hint: "개발팀 PR 생성 (4단계)" },
-  { key: "search", label: "검색 API 키", hint: "리서치팀 웹검색 (3단계)" },
+  { key: "github", label: "GITHUB_TOKEN", hint: "작업물 가져오기·코드 읽기" },
+  { key: "search", label: "검색 API 키", hint: "기획·검증의 웹검색 (Tavily)" },
 ];
 
 const PROVIDERS: Provider[] = ["anthropic", "openai", "gemini"];
@@ -60,15 +59,8 @@ export default function SettingsModal({
     githubRepo: settings.githubRepo ?? "",
     board: { ...settings.board },
     opCallLimit: settings.opCallLimit || 20,
+    showLegacy: Boolean(settings.showLegacy),
   }));
-  const [sqlCopied, setSqlCopied] = useState(false);
-  const setBoard = (patch: Partial<Settings["board"]>) =>
-    setDraft((d) => ({ ...d, board: { ...d.board, ...patch } }));
-  const urlProblem = boardUrlProblem(draft.board.url);
-  const secretProblem =
-    draft.board.secret && !isValidBoardSecret(draft.board.secret)
-      ? "영문·숫자·-·_ 16~64자로 넣어 주세요."
-      : null;
   const [visible, setVisible] = useState<Partial<Record<keyof ApiKeys, boolean>>>({});
 
   const setKey = (k: keyof ApiKeys, v: string) =>
@@ -79,7 +71,7 @@ export default function SettingsModal({
 
   return (
     <Modal
-      title="회사 설정"
+      title="설정"
       onClose={onClose}
       footer={
         <div className="flex items-center justify-end gap-2">
@@ -104,7 +96,6 @@ export default function SettingsModal({
           <button
             type="button"
             onClick={() => onSave(draft)}
-            disabled={Boolean(urlProblem || secretProblem)}
             className="rounded-full bg-signal px-6 py-2.5 text-sm font-bold text-on-signal shadow-soft hover:brightness-105 disabled:opacity-40"
           >
             저장
@@ -112,7 +103,70 @@ export default function SettingsModal({
         </div>
       }
     >
-      <section>
+      <Group title="🔑 기본">
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <KeyRound className="h-4 w-4 text-signal" /> API 키
+        </h3>
+        <p className="mt-2 flex gap-2 rounded-lg border border-amber/30 bg-amber/5 p-3 text-xs leading-relaxed text-amber">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            키는 이 브라우저의 localStorage에만 저장돼요. 요청할 때만 서버를 거쳐 각 제공자로
+            전달되고, 서버에 저장하거나 로그로 남기지 않아요. 다만 같은 브라우저에서 실행되는
+            스크립트는 localStorage를 읽을 수 있으니 공용 기기에서는 쓰지 마세요.
+          </span>
+        </p>
+
+        <div className="mt-3 space-y-3">
+          {KEY_FIELDS.map(({ key, label, hint }) => (
+            <label key={key} className="block">
+              <span className="flex items-baseline justify-between">
+                <span className="font-mono text-xs text-ink">{label}</span>
+                <span className="text-[11px] text-ink-faint">{hint}</span>
+              </span>
+              <span className="mt-1 flex items-center gap-1">
+                <input
+                  type={visible[key] ? "text" : "password"}
+                  value={draft.keys[key]}
+                  onChange={(e) => setKey(key, e.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="미입력"
+                  className="w-full min-w-0 rounded-lg border border-line bg-void px-3 py-2 font-mono text-base text-ink placeholder:text-ink-faint focus:border-signal/60 focus:outline-none md:text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setVisible((v) => ({ ...v, [key]: !v[key] }))}
+                  className="rounded-md p-2 text-ink-faint hover:text-ink"
+                  aria-label={visible[key] ? "키 숨기기" : "키 보기"}
+                >
+                  {visible[key] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </span>
+            </label>
+          ))}
+        </div>
+      <label className="mt-3 block">
+        <span className="flex items-baseline justify-between">
+          <span className="font-mono text-xs text-ink">GitHub 저장소</span>
+          <span className="text-[11px] text-ink-faint">개발 톡방이 기본으로 볼 저장소 (선택)</span>
+        </span>
+        <input
+          value={draft.githubRepo}
+          onChange={(e) => setDraft((d) => ({ ...d, githubRepo: e.target.value.trim() }))}
+          placeholder="owner/repo"
+          autoComplete="off"
+          spellCheck={false}
+          className="mt-1 w-full rounded-lg border border-line bg-void px-3 py-2 font-mono text-base text-ink placeholder:text-ink-faint focus:border-signal/60 focus:outline-none md:text-sm"
+        />
+      </label>
+      </Group>
+
+      <Group title="💾 데이터">
+        <SyncCard status={syncStatus} onSyncNow={onSyncNow} />
+        <BackupCard />
+      </Group>
+
+      <Group title="🎨 화면">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <Palette className="h-4 w-4 text-signal" /> 테마
         </h3>
@@ -156,217 +210,54 @@ export default function SettingsModal({
             );
           })}
         </div>
-      </section>
+        <InstallCard />
+      </Group>
 
-      <InstallCard />
+      <details className="mt-6 rounded-2xl bg-panel-2/60 px-4 py-3">
+        <summary className="cursor-pointer select-none text-sm font-extrabold text-ink-dim">🛠️ 고급</summary>
 
-      <SyncCard status={syncStatus} onSyncNow={onSyncNow} />
-
-      <BackupCard />
-
-      <section className="mt-6">
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
-          <KeyRound className="h-4 w-4 text-signal" /> API 키 (BYOK)
-        </h3>
-        <p className="mt-2 flex gap-2 rounded-lg border border-amber/30 bg-amber/5 p-3 text-xs leading-relaxed text-amber">
-          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>
-            키는 이 브라우저의 localStorage에만 저장돼요. 요청할 때만 서버를 거쳐 각 제공자로
-            전달되고, 서버에 저장하거나 로그로 남기지 않아요. 다만 같은 브라우저에서 실행되는
-            스크립트는 localStorage를 읽을 수 있으니 공용 기기에서는 쓰지 마세요.
-          </span>
-        </p>
-
-        <div className="mt-3 space-y-3">
-          {KEY_FIELDS.map(({ key, label, hint }) => (
-            <label key={key} className="block">
-              <span className="flex items-baseline justify-between">
-                <span className="font-mono text-xs text-ink">{label}</span>
-                <span className="text-[11px] text-ink-faint">{hint}</span>
-              </span>
-              <span className="mt-1 flex items-center gap-1">
-                <input
-                  type={visible[key] ? "text" : "password"}
-                  value={draft.keys[key]}
-                  onChange={(e) => setKey(key, e.target.value)}
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder="미입력"
-                  className="w-full min-w-0 rounded-lg border border-line bg-void px-3 py-2 font-mono text-base text-ink placeholder:text-ink-faint focus:border-signal/60 focus:outline-none md:text-sm"
-                />
-                <button
-                  type="button"
-                  onClick={() => setVisible((v) => ({ ...v, [key]: !v[key] }))}
-                  className="rounded-md p-2 text-ink-faint hover:text-ink"
-                  aria-label={visible[key] ? "키 숨기기" : "키 보기"}
-                >
-                  {visible[key] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </span>
-            </label>
-          ))}
-        </div>
-      </section>
-
-      <label className="mt-3 block">
-        <span className="flex items-baseline justify-between">
-          <span className="font-mono text-xs text-ink">GitHub 저장소</span>
-          <span className="text-[11px] text-ink-faint">개발팀 PR 대상 · 테스트용 권장</span>
-        </span>
-        <input
-          value={draft.githubRepo}
-          onChange={(e) => setDraft((d) => ({ ...d, githubRepo: e.target.value.trim() }))}
-          placeholder="owner/repo"
-          autoComplete="off"
-          spellCheck={false}
-          className="mt-1 w-full rounded-lg border border-line bg-void px-3 py-2 font-mono text-base text-ink placeholder:text-ink-faint focus:border-signal/60 focus:outline-none md:text-sm"
-        />
-      </label>
-
-      <section className="mt-6">
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
-          <Cloud className="h-4 w-4 text-signal" /> 프로젝트 보드
-        </h3>
-        <label className="mt-3 block">
-          <span className="flex items-baseline justify-between">
-            <span className="text-xs text-ink">프로젝트 1건당 API 호출 상한</span>
-            <span className="text-[11px] text-ink-faint">모델 + 검색 호출 합계</span>
-          </span>
+        <label className="mt-4 flex items-start gap-3 rounded-xl bg-panel px-3 py-2.5">
           <input
-            type="number"
-            min={OP_LIMITS.minCallLimit}
-            max={OP_LIMITS.maxCallLimit}
-            value={draft.opCallLimit}
-            onChange={(e) => setDraft((d) => ({ ...d, opCallLimit: Number(e.target.value) || 0 }))}
-            onBlur={() =>
-              setDraft((d) => ({
-                ...d,
-                opCallLimit: Math.min(OP_LIMITS.maxCallLimit, Math.max(OP_LIMITS.minCallLimit, Math.round(d.opCallLimit || 20))),
-              }))
-            }
-            className="mt-1 w-28 rounded-lg border border-line bg-void px-3 py-2 text-base text-ink focus:border-signal/60 focus:outline-none md:text-sm"
+            type="checkbox"
+            className="mt-1"
+            checked={Boolean(draft.showLegacy)}
+            onChange={(e) => setDraft((d) => ({ ...d, showLegacy: e.target.checked }))}
           />
+          <span>
+            <span className="block text-sm font-semibold">옛날 팀 모드</span>
+            <span className="block text-xs text-ink-faint">
+              예전 9개 팀(콘텐츠·경제분석·회계·리서치 등)과 신설 팀, 프로젝트 보드를 다시 보여요. 대화 기록은 그대로 남아 있어요.
+            </span>
+          </span>
         </label>
 
-        <details className="mt-3 rounded-2xl bg-void/50 px-3 py-2" open={Boolean(draft.board.url)}>
-          <summary className="cursor-pointer select-none text-xs font-bold text-ink-dim">
-            ☁️ 공유 보드 (Supabase) — 휴대폰·PC에서 같은 프로젝트 기록 보기
-          </summary>
-          <ol className="mt-2 list-decimal space-y-1 pl-4 text-[11px] leading-relaxed text-ink-faint">
-            <li>supabase.com에서 무료 프로젝트를 만들어요.</li>
-            <li>아래에서 보드 비밀키를 만들고 &apos;설치 SQL 복사&apos; → Supabase의 SQL Editor에 붙여 넣고 Run.</li>
-            <li>Project Settings → API Keys의 Project URL과 Publishable key를 아래에 넣어요.</li>
-            <li>다른 기기에도 같은 주소·키·비밀키를 넣으면 같은 보드를 봐요.</li>
-          </ol>
-          <div className="mt-3 space-y-2">
-            <input
-              value={draft.board.url}
-              onChange={(e) => setBoard({ url: e.target.value.trim() })}
-              placeholder="https://xxxx.supabase.co"
-              autoComplete="off"
-              spellCheck={false}
-              className="w-full rounded-lg border border-line bg-void px-3 py-2 text-base text-ink placeholder:text-ink-faint focus:border-signal/60 focus:outline-none md:text-sm"
-            />
-            {urlProblem && <p className="text-[11px] text-alert">{urlProblem}</p>}
-            <input
-              type="password"
-              value={draft.board.key}
-              onChange={(e) => setBoard({ key: e.target.value.trim() })}
-              placeholder="Publishable key (sb_publishable_…)"
-              autoComplete="off"
-              spellCheck={false}
-              className="w-full rounded-lg border border-line bg-void px-3 py-2 text-base text-ink placeholder:text-ink-faint focus:border-signal/60 focus:outline-none md:text-sm"
-            />
-            <span className="flex gap-1">
-              <input
-                value={draft.board.secret}
-                onChange={(e) => setBoard({ secret: e.target.value.trim() })}
-                placeholder="보드 비밀키"
-                autoComplete="off"
-                spellCheck={false}
-                className="w-full min-w-0 rounded-lg border border-line bg-void px-3 py-2 text-base text-ink placeholder:text-ink-faint focus:border-signal/60 focus:outline-none md:text-sm"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  if (!draft.board.secret || window.confirm("비밀키를 새로 만들면 설치 SQL도 다시 실행해야 해요. 만들까요?")) {
-                    setBoard({ secret: generateBoardSecret() });
-                    setSqlCopied(false);
-                  }
-                }}
-                className="shrink-0 rounded-full bg-panel-2 px-3 text-xs font-semibold text-ink-dim hover:text-ink"
-              >
-                새로 만들기
-              </button>
-            </span>
-            {secretProblem && <p className="text-[11px] text-alert">{secretProblem}</p>}
-            {draft.board.secret && !secretProblem && (
-              <details>
-                <summary className="cursor-pointer select-none text-[11px] font-semibold text-signal">설치 SQL 보기</summary>
-                <textarea
-                  readOnly
-                  value={buildInstallSql(draft.board.secret)}
-                  onFocus={(e) => e.currentTarget.select()}
-                  rows={6}
-                  className="mt-1 w-full resize-none rounded-lg border border-line bg-void px-2 py-1.5 font-[ui-monospace,Consolas,monospace] text-[10px] text-ink-dim"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    navigator.clipboard
-                      ?.writeText(buildInstallSql(draft.board.secret))
-                      .then(() => setSqlCopied(true))
-                      .catch(() => window.alert("복사할 수 없어요. 위 상자를 눌러 전체 선택 후 복사해 주세요."))
-                  }
-                  className="mt-1 rounded-full bg-signal/15 px-3 py-1.5 text-xs font-bold text-signal"
-                >
-                  {sqlCopied ? "복사했어요 ✓" : "설치 SQL 복사"}
-                </button>
-              </details>
-            )}
-            <p className="text-[11px] leading-relaxed text-ink-faint">
-              브라우저가 내 Supabase에 직접 연결해요 (CommandTalk 서버를 거치지 않아요). 테이블은 외부에 닫혀 있고
-              비밀키를 아는 기기만 읽고 쓸 수 있어요. 비밀키는 DB에 해시로만 저장돼요.
-            </p>
-          </div>
-        </details>
-      </section>
-
-      <section className="mt-6">
-        <div className="flex items-center justify-between">
-          <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <Cpu className="h-4 w-4 text-signal" /> 팀별 모델
-          </h3>
+        <h3 className="mt-5 flex items-center justify-between text-sm font-semibold">
+          <span className="flex items-center gap-2">
+            <Cpu className="h-4 w-4 text-signal" /> 톡방별 모델
+          </span>
           <button
             type="button"
             onClick={() =>
               setDraft((d) => ({
                 ...d,
-                unitModels: Object.fromEntries(
-                  units.map((u) => [u.id, DEFAULT_MODEL_BY_TIER[u.defaultTier]]),
-                ),
+                unitModels: Object.fromEntries(units.map((u) => [u.id, DEFAULT_MODEL_BY_TIER[u.defaultTier]])),
               }))
             }
-            className="text-xs text-ink-dim underline-offset-2 hover:text-ink hover:underline"
+            className="text-xs font-normal text-ink-dim underline-offset-2 hover:text-ink hover:underline"
           >
             기본값으로
           </button>
-        </div>
-        <p className="mt-1 text-xs text-ink-faint">
-          비서실은 경량, 기획실장·개발팀은 고성능, 나머지는 표준 모델이 기본이에요. 기획실장이 신설한
-          팀은 오른쪽 버튼으로 해체할 수 있어요.
-        </p>
-
+        </h3>
+        <p className="mt-1 text-xs text-ink-faint">개발은 고성능, 기획·검증은 표준 모델이 기본이에요.</p>
         <ul className="mt-3 divide-y divide-line rounded-lg border border-line">
-          {units.map((unit) => {
+          {units.filter((u) => draft.showLegacy || (!u.legacy && !u.custom)).map((unit) => {
             const modelId = draft.unitModels[unit.id];
             const model = getModel(modelId);
             const missingKey = model && !draft.keys[model.provider];
             return (
               <li key={unit.id} className="flex flex-col gap-1.5 px-3 py-2.5 sm:flex-row sm:items-center">
                 <span className="min-w-0 flex-1 truncate text-sm">
-                  {unit.emoji} <span className="font-mono text-signal">#{unit.number}</span>{" "}
-                  {unit.callsign}
+                  {unit.emoji} {unit.name}
                   <span className="ml-1.5 text-[11px] text-ink-faint">
                     기본 {TIER_LABEL[unit.defaultTier]}
                   </span>
@@ -413,7 +304,40 @@ export default function SettingsModal({
             );
           })}
         </ul>
-      </section>
+        {draft.showLegacy && (
+          <>
+        <label className="mt-3 block">
+          <span className="flex items-baseline justify-between">
+            <span className="text-xs text-ink">프로젝트 1건당 API 호출 상한</span>
+            <span className="text-[11px] text-ink-faint">모델 + 검색 호출 합계</span>
+          </span>
+          <input
+            type="number"
+            min={OP_LIMITS.minCallLimit}
+            max={OP_LIMITS.maxCallLimit}
+            value={draft.opCallLimit}
+            onChange={(e) => setDraft((d) => ({ ...d, opCallLimit: Number(e.target.value) || 0 }))}
+            onBlur={() =>
+              setDraft((d) => ({
+                ...d,
+                opCallLimit: Math.min(OP_LIMITS.maxCallLimit, Math.max(OP_LIMITS.minCallLimit, Math.round(d.opCallLimit || 20))),
+              }))
+            }
+            className="mt-1 w-28 rounded-lg border border-line bg-void px-3 py-2 text-base text-ink focus:border-signal/60 focus:outline-none md:text-sm"
+          />
+        </label>
+          </>
+        )}
+      </details>
     </Modal>
+  );
+}
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-6 first:mt-0">
+      <h2 className="mb-3 text-xs font-extrabold tracking-wide text-ink-faint">{title}</h2>
+      <div className="rounded-2xl bg-panel-2/60 px-4 py-4 [&>section:first-child]:mt-0">{children}</div>
+    </section>
   );
 }

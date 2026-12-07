@@ -31,6 +31,8 @@ export interface Unit {
   quickActions?: string[];
   /** 기획실장이 신설한 팀 (이 브라우저에 저장, 해체 가능) */
   custom?: boolean;
+  /** 예전 9개 팀 구조의 팀: "옛날 팀 모드"에서만 보여요 (기록 보존) */
+  legacy?: boolean;
 }
 
 export interface ModelOption {
@@ -60,6 +62,8 @@ export interface Settings {
   board: BoardSettings;
   /** 프로젝트 1건당 API 호출 상한 (모델 + 검색) */
   opCallLimit: number;
+  /** 옛날 팀(9개 팀·신설 팀·프로젝트 보드)도 보기 */
+  showLegacy?: boolean;
 }
 
 export interface BoardSettings {

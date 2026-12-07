@@ -1,16 +1,16 @@
 "use client";
 
-import { MessageSquarePlus, Palette, Settings as SettingsIcon } from "lucide-react";
-import { THEMES, type ThemeId } from "@/lib/theme";
+import type { ReactNode } from "react";
+import { MessageSquarePlus, Settings as SettingsIcon } from "lucide-react";
 import { toDisplayText } from "@/lib/pr-protocol";
 import { hideUnitBlock } from "@/lib/custom-units";
-import { getModel, resolveModelId } from "@/lib/models";
 import { formatTime } from "@/lib/format";
 import { useUsage } from "@/lib/use-usage";
 import { formatUsd, summarize } from "@/lib/usage";
 import type { ChatMessage, Settings, Unit } from "@/lib/types";
 
 interface Props {
+  /** 보여 줄 톡방 (옛날 팀 모드가 꺼져 있으면 기획·개발·검증 3개) */
   units: Unit[];
   activeId: string | null;
   histories: Record<string, ChatMessage[]>;
@@ -24,10 +24,8 @@ interface Props {
   onOpenBrief: () => void;
   /** 대표 브리프를 썼는지 */
   briefFilled: boolean;
-  /** 진행 중인 프로젝트 수 (프로젝트 보드 배지) */
+  /** 진행 중인 프로젝트 수 (옛날 팀 모드의 프로젝트 보드) */
   runningOps: number;
-  theme: ThemeId;
-  onThemeChange: (id: ThemeId) => void;
 }
 
 export default function UnitList({
@@ -43,24 +41,20 @@ export default function UnitList({
   onOpenBrief,
   briefFilled,
   runningOps,
-  theme,
-  onThemeChange,
 }: Props) {
   const usage = summarize(useUsage());
-  const keyCount = Object.values(settings.keys).filter(Boolean).length;
-  const themeIndex = Math.max(0, THEMES.findIndex((t) => t.id === theme));
-  const nextTheme = THEMES[(themeIndex + 1) % THEMES.length];
+  const noKeys = !["anthropic", "openai", "gemini"].some((p) => settings.keys[p as keyof Settings["keys"]]);
+  const main = units.filter((u) => !u.legacy && !u.custom);
+  const legacy = units.filter((u) => u.legacy || u.custom);
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-panel/85 backdrop-blur-xl">
       <header className="flex items-center justify-between px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-signal/15 text-xl shadow-soft">
-            💬
-          </span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-signal/15 text-xl shadow-soft">💬</span>
           <div>
             <h1 className="text-lg font-extrabold tracking-tight">CommandTalk</h1>
-            <p className="text-[11px] text-ink-faint">말랑한 나만의 AI 회사</p>
+            <p className="text-[11px] text-ink-faint">기획 · 개발 · 검증</p>
           </div>
         </div>
         <div className="flex items-center gap-1">
@@ -80,159 +74,127 @@ export default function UnitList({
           </button>
           <button
             type="button"
-            onClick={() => onThemeChange(nextTheme.id)}
-            className="rounded-full p-2.5 text-ink-dim hover:bg-panel-2 hover:text-ink"
-            aria-label={`테마 바꾸기 (다음: ${nextTheme.name})`}
-            title={`${THEMES[themeIndex].emoji} ${THEMES[themeIndex].name} → ${nextTheme.emoji} ${nextTheme.name}`}
-          >
-            <Palette className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
             onClick={onOpenSettings}
             className="relative rounded-full p-2.5 text-ink-dim hover:bg-panel-2 hover:text-ink"
             aria-label="설정"
           >
             <SettingsIcon className="h-5 w-5" />
-            {keyCount === 0 && (
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-amber ring-2 ring-panel" />
-            )}
+            {noKeys && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-amber ring-2 ring-panel" />}
           </button>
         </div>
       </header>
 
-      <div className="flex items-center gap-1.5 px-4 pb-2 pt-1 text-[11px] font-semibold">
-        <span className="rounded-full bg-panel-2 px-2.5 py-1 text-ink-dim">팀 {units.length}</span>
-        <span
-          className={`rounded-full px-2.5 py-1 ${
-            keyCount ? "bg-signal/15 text-signal" : "bg-amber/15 text-amber"
-          }`}
-        >
-          {keyCount ? `🔑 키 ${keyCount}/5` : "🔑 키를 넣어 주세요"}
-        </span>
-        <button
-          type="button"
-          onClick={onOpenCost}
-          className={`rounded-full px-2.5 py-1 ${
-            usage.ratio >= 1
-              ? "bg-alert/15 text-alert"
-              : usage.ratio >= 0.8
-                ? "bg-amber/15 text-amber"
-                : "bg-panel-2 text-ink-dim hover:text-ink"
-          }`}
-          aria-label="AI 비용 보기"
-        >
-          💸 이번 달 {formatUsd(usage.month)}
-          {usage.budget > 0 && ` / ${formatUsd(usage.budget)}`}
-        </button>
-      </div>
+      {/* 작은 버튼 한 줄 */}
+      <nav className="scrollbar-hide flex gap-1.5 overflow-x-auto px-4 pb-3 pt-1 text-xs font-bold" aria-label="바로가기">
+        <Chip active={activeId === "works"} onClick={() => onSelect("works")}>
+          🏗️ 작업물
+        </Chip>
+        <Chip onClick={onOpenBrief} warn={!briefFilled}>
+          📋 브리프{!briefFilled && " ·"}
+        </Chip>
+        <Chip onClick={onOpenCost} warn={usage.ratio >= 0.8} alert={usage.ratio >= 1}>
+          💸 {formatUsd(usage.month)}
+          {usage.budget > 0 && <span className="font-semibold opacity-70">/{formatUsd(usage.budget)}</span>}
+        </Chip>
+        {noKeys && (
+          <Chip onClick={onOpenSettings} warn>
+            🔑 키 넣기
+          </Chip>
+        )}
+        {settings.showLegacy && (
+          <Chip active={activeId === "ops"} onClick={() => onSelect("ops")}>
+            🗂️ 프로젝트 보드{runningOps > 0 && " ●"}
+          </Chip>
+        )}
+      </nav>
 
       <ul className="thin-scroll min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <li>
-          <button
-            type="button"
-            onClick={() => onSelect("ops")}
-            className={`mb-1 flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left ${
-              activeId === "ops" ? "bg-signal/15 shadow-soft" : "bg-signal/5 hover:bg-signal/10"
-            }`}
-          >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[1.1rem] bg-signal/15 text-2xl shadow-soft">
-              🗂️
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-1.5 text-sm font-bold">
-                프로젝트 보드
-                {runningOps > 0 && (
-                  <span className="animate-pulse rounded-full bg-signal px-1.5 py-0.5 text-[10px] text-on-signal">수행 중</span>
-                )}
-              </span>
-              <span className="mt-0.5 block truncate text-xs text-ink-dim">목표 하나로 여러 팀 동시 투입 → 기획실장 종합 보고</span>
-            </span>
-          </button>
-        </li>
-        <li>
-          <button
-            type="button"
-            onClick={() => onSelect("works")}
-            className={`mb-1 flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left ${
-              activeId === "works" ? "bg-signal/15 shadow-soft" : "bg-signal/5 hover:bg-signal/10"
-            }`}
-          >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[1.1rem] bg-signal/15 text-2xl shadow-soft">
-              🏗️
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-bold">빌더 콘솔</span>
-              <span className="mt-0.5 block truncate text-xs text-ink-dim">내 작업물 모아 보기 → 더 키우기 → 개발 지시서</span>
-            </span>
-          </button>
-        </li>
-        <li>
-          <button
-            type="button"
-            onClick={onOpenBrief}
-            className="mb-1 flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left hover:bg-panel-2/70"
-          >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[1rem] bg-panel-2 text-xl shadow-soft">
-              📋
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-bold">대표 브리프</span>
-              <span className={`block truncate text-xs ${briefFilled ? "text-ink-dim" : "font-semibold text-amber"}`}>
-                {briefFilled ? "모든 팀이 참고하는 대표님 소개·목표" : "아직 비어 있어요 — 한 번 적어 두면 모든 팀이 참고해요"}
-              </span>
-            </span>
-          </button>
-        </li>
-        {units.map((unit) => {
-          const history = histories[unit.id] ?? [];
-          const last = history[history.length - 1];
-          const model = getModel(resolveModelId(unit, settings));
-          const active = unit.id === activeId;
-
-          return (
-            <li key={unit.id}>
-              <button
-                type="button"
-                onClick={() => onSelect(unit.id)}
-                className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left ${
-                  active ? "bg-signal/15 shadow-soft" : "hover:bg-panel-2/70"
-                }`}
-              >
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[1.1rem] bg-panel-2 text-2xl shadow-soft">
-                  {unit.emoji}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-sm font-bold">
-                      <span className="mr-1 text-signal">
-                        #{unit.number}
-                      </span>
-                      {unit.name}
-                      {unit.custom && (
-                        <span className="ml-1.5 rounded-full bg-amber/15 px-1.5 py-0.5 text-[10px] text-amber">
-                          신설
-                        </span>
-                      )}
-                    </span>
-                    {last && (
-                      <span className="shrink-0 font-mono text-[10px] text-ink-faint">
-                        {formatTime(last.createdAt)}
-                      </span>
-                    )}
-                  </span>
-                  <span className="mt-0.5 block truncate text-xs text-ink-dim">
-                    {last ? hideUnitBlock(toDisplayText(last.content)) : unit.role}
-                  </span>
-                  <span className="mt-0.5 block text-[10px] text-ink-faint">
-                    {model?.label}
-                  </span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
+        {main.map((unit) => (
+          <Row key={unit.id} unit={unit} history={histories[unit.id] ?? []} active={unit.id === activeId} onSelect={onSelect} big />
+        ))}
+        {legacy.length > 0 && (
+          <li className="px-3 pb-1 pt-4 text-[11px] font-bold text-ink-faint">옛날 팀 (기록 보관용)</li>
+        )}
+        {legacy.map((unit) => (
+          <Row key={unit.id} unit={unit} history={histories[unit.id] ?? []} active={unit.id === activeId} onSelect={onSelect} />
+        ))}
       </ul>
     </div>
+  );
+}
+
+function Chip({
+  children,
+  onClick,
+  active,
+  warn,
+  alert,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  active?: boolean;
+  warn?: boolean;
+  alert?: boolean;
+}) {
+  const tone = alert
+    ? "bg-alert/15 text-alert"
+    : active
+      ? "bg-signal text-on-signal shadow-soft"
+      : warn
+        ? "bg-amber/15 text-amber"
+        : "bg-panel-2 text-ink-dim hover:text-ink";
+  return (
+    <button type="button" onClick={onClick} className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 ${tone}`}>
+      {children}
+    </button>
+  );
+}
+
+function Row({
+  unit,
+  history,
+  active,
+  onSelect,
+  big,
+}: {
+  unit: Unit;
+  history: ChatMessage[];
+  active: boolean;
+  onSelect: (id: string) => void;
+  big?: boolean;
+}) {
+  const last = history[history.length - 1];
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onSelect(unit.id)}
+        className={`flex w-full items-center gap-3 rounded-2xl px-3 text-left ${big ? "py-3" : "py-2 opacity-80"} ${
+          active ? "bg-signal/15 shadow-soft" : "hover:bg-panel-2/70"
+        }`}
+      >
+        <span
+          className={`flex shrink-0 items-center justify-center bg-panel-2 shadow-soft ${
+            big ? "h-12 w-12 rounded-[1.1rem] text-2xl" : "h-9 w-9 rounded-xl text-lg"
+          }`}
+        >
+          {unit.emoji}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline justify-between gap-2">
+            <span className={`truncate font-bold ${big ? "text-[15px]" : "text-sm"}`}>
+              {unit.name}
+              {unit.custom && (
+                <span className="ml-1.5 rounded-full bg-amber/15 px-1.5 py-0.5 text-[10px] text-amber">신설</span>
+              )}
+            </span>
+            {last && <span className="shrink-0 font-mono text-[10px] text-ink-faint">{formatTime(last.createdAt)}</span>}
+          </span>
+          <span className="mt-0.5 block truncate text-xs text-ink-dim">
+            {last ? hideUnitBlock(toDisplayText(last.content)) : unit.role}
+          </span>
+        </span>
+      </button>
+    </li>
   );
 }

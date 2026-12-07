@@ -40,9 +40,14 @@ export default function CommandCenter() {
   useEffect(() => applyTheme(theme), [theme]);
 
   const units = useMemo(() => [...UNITS, ...customUnits], [customUnits]);
-  const boardView = searchParams.get("view") === "ops";
+  // 옛날 팀 모드가 꺼져 있으면 기획·개발·검증 3개만
+  const showLegacy = Boolean(settings.showLegacy);
+  const visibleUnits = useMemo(() => (showLegacy ? units : units.filter((u) => !u.legacy && !u.custom)), [units, showLegacy]);
+  const boardView = showLegacy && searchParams.get("view") === "ops";
   const worksView = searchParams.get("view") === "works";
-  const activeUnit = boardView || worksView ? undefined : units.find((u) => u.id === searchParams.get("unit"));
+  const activeUnit = boardView || worksView ? undefined : visibleUnits.find((u) => u.id === searchParams.get("unit"));
+  // 🔍 검증 받기: 검증 톡방이 열리면 한 번 자동으로 보낼 내용
+  const [pendingVerify, setPendingVerify] = useState<string | null>(null);
   const roomOpen = Boolean(activeUnit) || boardView || worksView;
   const ops = useOperations(settings, units);
   // 프로젝트 진행 중에는 화면이 꺼지지 않게 (꺼지면 브라우저가 멈춰요)
@@ -126,7 +131,7 @@ export default function CommandCenter() {
 
   const list = (
     <UnitList
-      units={units}
+      units={visibleUnits}
       activeId={boardView ? "ops" : worksView ? "works" : (activeUnit?.id ?? null)}
       runningOps={ops.runningId ? 1 : 0}
       histories={histories}
@@ -150,8 +155,6 @@ export default function CommandCenter() {
         setBriefOpen(true);
       }}
       briefFilled={Boolean(brief.text?.trim())}
-      theme={theme}
-      onThemeChange={setTheme}
     />
   );
 
@@ -212,6 +215,16 @@ export default function CommandCenter() {
             onClear={() => clearHistory(activeUnit.id)}
             onCreateUnit={createUnit}
             onOpenUnit={openUnit}
+            onVerify={
+              activeUnit.id === "chief" || activeUnit.id === "engineer"
+                ? (text) => {
+                    setPendingVerify(text);
+                    openUnit("redteam");
+                  }
+                : undefined
+            }
+            autoSend={activeUnit.id === "redteam" ? pendingVerify : null}
+            onAutoSent={() => setPendingVerify(null)}
           />
         ) : (
           <EmptyState />
@@ -257,8 +270,8 @@ function EmptyState() {
       <span className="flex h-20 w-20 animate-bounce items-center justify-center rounded-[2rem] bg-panel text-4xl shadow-puffy [animation-duration:2.4s]">
         💬
       </span>
-      <p className="mt-2 text-base font-bold">어느 팀이랑 이야기할까요?</p>
-      <p className="text-sm text-ink-dim">왼쪽에서 톡방을 골라 주세요.</p>
+      <p className="mt-2 text-base font-bold">무엇부터 할까요?</p>
+      <p className="text-sm text-ink-dim">💡 기획에게 아이디어를 묻고, 🛠️ 개발에게 맡기고, 🔍 검증에게 점검받아요.</p>
     </div>
   );
 }
