@@ -6,6 +6,7 @@ import { buildPerformanceContext } from "./performance";
 import { buildRatingContext, buildTweakContext } from "./unit-tweaks";
 import { briefContext, memoryContext } from "./memory";
 import { buildWorksContext } from "./works";
+import { buildIdeasContext } from "./ideas";
 import type { AssetState, PerformanceItem, Settings, Unit } from "./types";
 
 /** 방별 추가 맥락: 회계팀은 잔고, 성과분석팀은 성과 보드, 개발팀은 대상 저장소, 기획실장은 현재 조직도 */
@@ -21,7 +22,9 @@ export function buildContext(unit: Unit, settings: Settings, units: Unit[]): str
 function baseContext(unit: Unit, settings: Settings, units: Unit[]): string | undefined {
   // 기획·개발·검증은 작업물 목록을 늘 알아요
   const works = unit.legacy || unit.custom ? undefined : buildWorksContext();
-  return [legacyContext(unit, settings, units), works].filter(Boolean).join("\n\n") || undefined;
+  // 💡 기획은 보관함도 알아요 (거절한 아이디어 다시 안 가져오기)
+  const ideas = unit.id === "chief" ? buildIdeasContext() : undefined;
+  return [legacyContext(unit, settings, units), works, ideas].filter(Boolean).join("\n\n") || undefined;
 }
 
 function legacyContext(unit: Unit, settings: Settings, units: Unit[]): string | undefined {

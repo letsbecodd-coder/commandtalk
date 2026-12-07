@@ -5,6 +5,15 @@ import { ArrowLeft, Check, Copy, ExternalLink, Menu, Plus, Sparkles, Trash2 } fr
 import Markdown from "./Markdown";
 import ImportReposModal from "./ImportReposModal";
 import { askBuilder } from "@/lib/builder-ai";
+import { buildInfo, buildStatus, fetchReadme, startBuild } from "@/lib/build-client";
+import {
+  FINAL_STAGES,
+  STAGE_LABEL,
+  buildIssueBody,
+  isBlockedRepo,
+  type BuildInfoResponse,
+  type TaskBuild,
+} from "@/lib/build-protocol";
 import { isValidRepo } from "@/lib/pr-protocol";
 import { STORAGE_KEYS, usePersistentState } from "@/lib/storage";
 import {
@@ -80,7 +89,16 @@ export default function BuilderConsole({
         <ImportReposModal
           settings={settings}
           existing={list}
-          onImport={(added) => setWorks((prev) => [...added, ...prev].slice(0, WORK_LIMITS.works))}
+          onImport={(added) => {
+            setWorks((prev) => [...added, ...prev].slice(0, WORK_LIMITS.works));
+            // 가져온 저장소의 README 앞부분도 같이 (실패하면 조용히 넘어가요)
+            const token = settings.keys.github?.trim() || undefined;
+            for (const w of added.slice(0, 20)) {
+              fetchReadme(w.repo, token)
+                .then((readme) => setWorks((prev) => prev.map((x) => (x.id === w.id ? { ...x, readme } : x))))
+                .catch(() => undefined);
+            }
+          }}
           onClose={() => setImportOpen(false)}
         />
       )}
@@ -252,6 +270,127 @@ function WorkDetail({
   const [copied, setCopied] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  // 🚀 자동 제작 (서버에 토큰·허용 목록이 있을 때만)
+  const [buildCfg, setBuildCfg] = useState<BuildInfoResponse | null>(null);
+  useEffect(() => {
+    let alive = true;
+    buildInfo()
+      .then((info) => alive && setBuildCfg(info))
+      .catch(() => alive && setBuildCfg(null));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const repoKey = work.repo.trim().toLowerCase();
+  const buildBlock = !work.repo
+    ? null
+    : work.money
+      ? "💰 돈 관련 작업물은 자동 제작에서 빠져요."
+      : isBlockedRepo(work.repo)
+        ? "이 앱(CommandTalk) 자체는 자동 제작에서 빠져요."
+        : !buildCfg
+          ? null
+          : !buildCfg.configured
+            ? buildCfg.reason === "error"
+              ? `⚠️ 자동 제작: ${buildCfg.message ?? "확인이 필요해요."}`
+              : buildCfg.reason === "lock-off"
+                ? "🚀 자동 제작은 앱 잠금(비밀번호)이 켜져 있을 때만 돼요."
+                : "🚀 자동 제작은 아직 설정 전이에요 (Vercel에 제작 토큰 필요)."
+            : !buildCfg.repos.includes(repoKey)
+              ? "이 저장소는 자동 제작 허용 목록에 없어요 (Vercel의 BUILD_REPOS)."
+              : null;
+  const canBuild = Boolean(buildCfg?.configured && buildCfg.repos.includes(repoKey) && !buildBlock);
+
+  const setBuild = (taskId: string, patch: Partial<TaskBuild>, extra?: Partial<WorkTask>, logText?: string) =>
+    onChange((w) =>
+      touch(
+        w,
+        {
+          tasks: w.tasks.map((t) =>
+            t.id === taskId && (t.build || patch.issue) ? { ...t, ...extra, build: { ...(t.build as TaskBuild), ...patch }, updatedAt: Date.now() } : t,
+          ),
+        },
+        logText,
+      ),
+    );
+
+  const loadReadme = async () => {
+    setBusy("readme");
+    setError(null);
+    try {
+      const text = await fetchReadme(work.repo, settings.keys.github?.trim() || undefined);
+      onChange((w) => touch(w, { readme: text }, "README 읽어 옴"));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "README를 읽지 못했어요.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const launch = async (task: WorkTask) => {
+    if (!canBuild || !buildCfg) return;
+    const left = buildCfg.perDay - buildCfg.usedToday;
+    if (!window.confirm(`🚀 ${work.repo}에 AI 제작을 시작할까요?\n\n"${task.text.slice(0, 80)}"\n\nAI가 새 브랜치에 만들고 PR을 올려요. main에는 대표님이 합쳐야 들어가요.\n오늘 남은 횟수: ${left}/${buildCfg.perDay}`)) return;
+    setBusy(`build:${task.id}`);
+    setError(null);
+    try {
+      const res = await startBuild(work.repo, task.text.slice(0, 100), buildIssueBody(work, task));
+      setBuildCfg({ ...buildCfg, usedToday: res.usedToday });
+      setBuild(
+        task.id,
+        { repo: repoKey, issue: res.issue, issueUrl: res.issueUrl, startedAt: Date.now(), stage: "waiting" },
+        { status: "doing" },
+        `🚀 AI 제작 시작: ${task.text.slice(0, 30)}`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "자동 제작을 시작하지 못했어요.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const refresh = async (task: WorkTask) => {
+    if (!task.build) return;
+    try {
+      const st = await buildStatus(task.build.repo, task.build.issue);
+      if (!(st.stage in STAGE_LABEL)) return;
+      if (st.stage === task.build.stage && st.prUrl === task.build.prUrl) {
+        setBuild(task.id, { checkedAt: Date.now() });
+        return;
+      }
+      setBuild(
+        task.id,
+        { stage: st.stage, prNumber: st.prNumber, prUrl: st.prUrl, runUrl: st.runUrl ?? task.build.runUrl, checkedAt: Date.now() },
+        st.stage === "merged" ? { status: "done" } : undefined,
+        `🚀 ${STAGE_LABEL[st.stage]}: ${task.text.slice(0, 30)}`,
+      );
+    } catch {
+      // 다음 확인 때 다시 시도
+    }
+  };
+
+  // 진행 중인 제작은 20초마다 확인 (화면을 보고 있을 때만)
+  const refreshRef = useRef(refresh);
+  useEffect(() => {
+    refreshRef.current = refresh;
+  });
+  const activeBuilds = work.tasks.filter((t) => t.build && !FINAL_STAGES.includes(t.build.stage));
+  const activeKey = activeBuilds.map((t) => t.id).join(",");
+  const activeBuildsRef = useRef(activeBuilds);
+  useEffect(() => {
+    activeBuildsRef.current = activeBuilds;
+  });
+  useEffect(() => {
+    if (!activeKey) return;
+    const tick = () => {
+      if (document.visibilityState !== "visible") return;
+      for (const t of activeBuildsRef.current) void refreshRef.current(t);
+    };
+    tick();
+    const id = window.setInterval(tick, 20_000);
+    return () => window.clearInterval(id);
+  }, [activeKey]);
 
   const repoProblem = draft.repo && !isValidRepo(draft.repo) ? "owner/repo 형식으로 써 주세요 (예: myname/cooking-app)" : null;
   const urlProblem = draft.url && !safeHref(draft.url) ? "https://로 시작하는 주소만 돼요" : null;
@@ -491,6 +630,17 @@ function WorkDetail({
                 </a>
               )}
               {work.money && <span className="rounded-full bg-amber/15 px-2.5 py-1 text-amber">💰 자동 배포 제외</span>}
+              {repoHref && (
+                <button
+                  type="button"
+                  onClick={() => void loadReadme()}
+                  disabled={Boolean(busy)}
+                  className="rounded-full bg-panel-2 px-2.5 py-1 text-ink-dim hover:text-signal disabled:opacity-40"
+                  title="README 앞부분을 저장해 두면 AI가 이 작업물을 더 정확히 이해해요"
+                >
+                  {busy === "readme" ? "읽는 중…" : work.readme ? "📖 README 다시 읽기" : "📖 README 읽어 오기"}
+                </button>
+              )}
               {linkedPerf.map((p) => (
                 <span key={p.id} className="rounded-full bg-signal/10 px-2.5 py-1 text-signal">
                   📊 {p.title}
@@ -652,6 +802,16 @@ function WorkDetail({
                     >
                       {busy === `brief:${t.id}` ? "지시서 쓰는 중…" : t.devBrief ? (openBrief === t.id ? "지시서 접기" : "📝 지시서 보기") : "📝 개발 지시서 만들기 (AI 1회)"}
                     </button>
+                    {t.devBrief && canBuild && (!t.build || t.build.stage === "failed") && (
+                      <button
+                        type="button"
+                        onClick={() => void launch(t)}
+                        disabled={Boolean(busy)}
+                        className="rounded-full bg-signal px-3 py-1 text-[11px] font-bold text-on-signal disabled:opacity-40"
+                      >
+                        {busy === `build:${t.id}` ? "시작하는 중…" : t.build ? "🚀 다시 만들게 하기" : "🚀 AI에게 만들게 하기"}
+                      </button>
+                    )}
                     {t.devBrief && (
                       <button
                         type="button"
@@ -664,6 +824,27 @@ function WorkDetail({
                     )}
                   </div>
                 )}
+                {t.build && (
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-panel px-3 py-2 text-[11px]">
+                    <b className="text-ink">{STAGE_LABEL[t.build.stage]}</b>
+                    <a href={t.build.issueUrl} target="_blank" rel="noopener noreferrer" className="text-ink-dim underline hover:text-ink">
+                      이슈 #{t.build.issue}
+                    </a>
+                    {t.build.prUrl && (
+                      <a href={t.build.prUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-signal underline">
+                        PR #{t.build.prNumber} 보기
+                      </a>
+                    )}
+                    {t.build.runUrl && (t.build.stage === "failed" || t.build.stage === "working") && (
+                      <a href={t.build.runUrl} target="_blank" rel="noopener noreferrer" className="text-ink-dim underline hover:text-ink">
+                        실행 기록
+                      </a>
+                    )}
+                    <button type="button" onClick={() => void refresh(t)} className="text-ink-faint hover:text-ink">
+                      🔄 확인
+                    </button>
+                  </div>
+                )}
                 {openBrief === t.id && t.devBrief && (
                   <div className="mt-2 rounded-xl bg-panel p-3 text-sm">
                     <Markdown text={t.devBrief} />
@@ -674,7 +855,9 @@ function WorkDetail({
           </ul>
         )}
         <p className="mt-3 text-[11px] text-ink-faint">
-          지시서를 복사해서 Claude Code에 붙여 넣으면 그 저장소에서 작업해요. 자동 제작(F단계)이 생기면 승인 버튼 하나로 이어져요.
+          {canBuild
+            ? `🚀 지시서가 있는 할 일은 [AI에게 만들게 하기]로 바로 맡길 수 있어요. 오늘 ${buildCfg!.usedToday}/${buildCfg!.perDay}번 사용.`
+            : (buildBlock ?? "지시서를 복사해서 Claude Code에 붙여 넣으면 그 저장소에서 작업해요.")}
         </p>
       </section>
 

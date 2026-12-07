@@ -221,7 +221,13 @@
 - 대표가 한 설정: Claude GitHub App(이 저장소만), Anthropic 워크스페이스 `자동 제작`(월 $10 한도) 키 → 저장소 Secret `ANTHROPIC_API_KEY`, 룰셋 `main 잠금`(PR 필수·승인 0·필수 검사 `검사`·삭제/강제 푸시 금지·예외 없음), Actions 설정 "Allow GitHub Actions to create and approve pull requests"
 - 배운 것: ① `label_trigger` 기본값이 `claude`라서 꼭 지정 ② AI 커밋은 기본 키로 올라가 다른 검사를 안 깨움 → 검사를 직접 시작 ③ 저장소 설정 변경도 main 잠금 때문에 PR로 올리고 대표가 합침
 - 첫 결과: 이슈 #1 "버튼 누를 때마다 횟수 세기" → AI 작업 약 20초 → PR #4 → 검사 통과 → 대표 합침 ✅
-- F2에서 할 것: 쓰기 토큰은 Vercel Production 서버 전용(이 저장소들만, Issues RW·PR RW·Contents RW·Actions R), 하루 실행 횟수 제한, 💰 작업물 제외, 거절 아이디어 목록을 기획 맥락에 넣기, 저장소 README 앞부분 저장
+**F2 — 코드 완료, 대표 설정 대기 (2026-12-08)**
+- 서버 `app/api/tools/build` (+ `lib/server/build.ts`, `lib/build-protocol.ts`): 잠금 로그인 필수. GET → 켜짐 여부·허용 저장소·오늘 사용 수 / GET ?repo&issue → 진행 단계(waiting·working·checking·ready·check_failed·failed·merged·closed) / POST → 이슈 생성 후 `ct-build` 라벨 붙이기
+- 환경 변수 (Vercel **Production만**): `GITHUB_BUILD_TOKEN`(세밀한 토큰, ct-sandbox만, Issues 읽기·쓰기 + Pull requests·Actions 읽기), `BUILD_REPOS`(쉼표 목록). commandtalk는 목록에 넣어도 서버가 무조건 뺌
+- 하루 5번 (한국 시간, 허용 저장소의 ct-build 이슈 수로 셈), 💰 작업물·지시서 없는 할 일은 버튼 없음
+- 빌더 콘솔 할 일: [🚀 AI에게 만들게 하기] → 상태 줄(이슈·PR·실행 기록 링크), 진행 중이면 20초마다 확인, 합쳐지면 할 일 완료
+- 같이 넣음: 기획 맥락에 보관함(거절·대기 아이디어 → 다시 제안 금지), 저장소 README 앞부분(숨은 주석·이미지·코드 제거, 1200자) — 가져오기 때 자동 + [📖 README 읽어 오기]
+- 주의: 비공개 저장소로 넓히면 검사 결과 읽기 권한(Checks)이 필요할 수 있음 — F4 때 확인
 
 ---
 
@@ -261,6 +267,7 @@ Claude는 대표의 계정에 로그인할 수 없어요. 그래서 **본인 확
 - [x] (B단계) 동기화 칸 초록 "켜짐" 확인
 - [x] GitHub 토큰을 "모든 저장소 + 읽기 전용"(Contents·Metadata Read-only)으로 교체 (2026-12-08). 개발팀 PR 올리기는 이 토큰으로 안 됨(일시 중지 상태라 영향 없음). F단계에서 쓰기 권한은 따로 안전하게 설계
 - [ ] **2027년 3월 초 GitHub 읽기 토큰 만료** → 같은 방법으로 새로 만들어 앱 설정에 넣기 (폰·PC 각각)
+- [ ] (F2) GitHub에서 ct-sandbox 전용 제작 토큰 만들기 → Vercel Production에 `GITHUB_BUILD_TOKEN`·`BUILD_REPOS` → 재배포. **토큰 만료일을 여기 적기**
 - [ ] (C단계) 네이버·유튜브·카카오 API 키 발급
 - [ ] (D단계) 텔레그램 봇 만들기 (BotFather)
 - [ ] (E단계) AI 제공자에서 자동 작업 전용 키 발급 + 월 사용 한도 설정

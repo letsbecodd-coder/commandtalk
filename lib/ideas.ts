@@ -220,3 +220,32 @@ export function readWorks(): Work[] {
     return [];
   }
 }
+
+/** 💡 기획 맥락: 보관함 상황 (안 하기로 한 것은 다시 제안하지 않게) */
+export function buildIdeasContext(): string | undefined {
+  let ideas: Idea[] = [];
+  try {
+    if (typeof window !== "undefined") {
+      const v = JSON.parse(window.localStorage.getItem(IDEAS_KEY) ?? "[]") as unknown;
+      if (Array.isArray(v)) ideas = v as Idea[];
+    }
+  } catch {
+    // 무시
+  }
+  const titles = (s: IdeaStatus) =>
+    ideas
+      .filter((i) => i.status === s)
+      .slice(0, 30)
+      .map((i) => i.title.replace(/\s+/g, " ").slice(0, 60));
+  const rejected = titles("rejected");
+  const waiting = [...titles("new"), ...titles("held")];
+  if (!rejected.length && !waiting.length) return undefined;
+  return [
+    "[아이디어 보관함 — 자료]",
+    rejected.length ? `대표님이 안 하기로 한 것 (비슷한 것도 다시 제안하지 마세요): ${rejected.join(" / ")}` : "",
+    waiting.length ? `이미 보관함에 있는 것 (중복 제안 금지): ${waiting.join(" / ")}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, 3000);
+}

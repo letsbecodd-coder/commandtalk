@@ -1,0 +1,107 @@
+/**
+ * 🚀 자동 제작 (F2): 앱 → 서버 → GitHub 이슈 + ct-build 라벨 → 그 저장소의 "AI 제작" 장치가 PR을 만들어요.
+ * 쓰기 토큰은 서버(Vercel Production) 환경 변수에만 있어요. 브라우저로는 절대 안 와요.
+ */
+
+export const BUILD_LABEL = "ct-build";
+
+export const BUILD_LIMITS = {
+  titleChars: 100,
+  bodyChars: 8000,
+  /** 하루(한국 시간) 최대 제작 횟수 — 허용 저장소 전체 합계 */
+  perDay: 5,
+} as const;
+
+/** 자동 제작에서 무조건 빼는 저장소 (이 앱 자체 — G단계 보류 결정) */
+export const BLOCKED_REPOS = ["letsbecodd-coder/commandtalk"];
+
+export const REPO_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
+
+export function isBlockedRepo(repo: string): boolean {
+  const r = repo.trim().toLowerCase();
+  return BLOCKED_REPOS.includes(r) || r.endsWith("/commandtalk");
+}
+
+export type BuildStage =
+  | "waiting" // 이슈를 만들었고 AI가 아직 시작 안 함
+  | "working" // AI가 만드는 중
+  | "checking" // PR이 생겼고 자동 검사 중
+  | "ready" // 검사 통과 → 합치기 기다림
+  | "check_failed" // 검사 실패
+  | "failed" // AI 제작 실패
+  | "merged" // 합쳐짐
+  | "closed"; // 합치지 않고 닫힘
+
+export const STAGE_LABEL: Record<BuildStage, string> = {
+  waiting: "⏳ AI가 곧 시작해요",
+  working: "🟡 AI가 만드는 중",
+  checking: "🔵 PR 생김 · 자동 검사 중",
+  ready: "🟢 검사 통과 · 합치기 기다림",
+  check_failed: "🔴 자동 검사 실패",
+  failed: "🔴 AI 제작 실패",
+  merged: "🎉 합쳐졌어요",
+  closed: "⚪ 합치지 않고 닫혔어요",
+};
+
+export const FINAL_STAGES: BuildStage[] = ["merged", "closed", "failed", "check_failed"];
+
+/** 작업물 할 일에 붙는 제작 기록 */
+export interface TaskBuild {
+  repo: string;
+  issue: number;
+  issueUrl: string;
+  startedAt: number;
+  stage: BuildStage;
+  prNumber?: number;
+  prUrl?: string;
+  runUrl?: string;
+  checkedAt?: number;
+}
+
+export interface BuildInfoResponse {
+  /** 잠금 + 토큰 + 허용 목록이 다 있으면 true */
+  configured: boolean;
+  /** 왜 꺼져 있는지 (lock-off | no-token | no-repos | error) */
+  reason?: string;
+  /** reason=error일 때 대표님께 보여 줄 말 (토큰 만료 등) */
+  message?: string;
+  repos: string[];
+  usedToday: number;
+  perDay: number;
+}
+
+export interface BuildStartResponse {
+  issue: number;
+  issueUrl: string;
+  usedToday: number;
+}
+
+export interface BuildStatusResponse {
+  stage: BuildStage;
+  prNumber?: number;
+  prUrl?: string;
+  runUrl?: string;
+}
+
+/** 이슈 본문: 대표가 승인한 개발 지시서 + 작업물 정보 */
+export function buildIssueBody(work: { name: string; summary: string }, task: { text: string; devBrief?: string }): string {
+  return [
+    `> CommandTalk에서 대표가 승인한 자동 제작 요청이에요. 작업물: **${work.name}**`,
+    work.summary ? `> ${work.summary.replace(/\n/g, " ").slice(0, 300)}` : "",
+    "",
+    `## 할 일`,
+    task.text,
+    "",
+    "## 개발 지시서",
+    task.devBrief ?? "(지시서 없음 — 할 일 내용대로 가장 작게 만들어 주세요)",
+  ]
+    .filter((l, i) => l !== "" || i > 1)
+    .join("\n")
+    .slice(0, BUILD_LIMITS.bodyChars);
+}
+
+/** 한국 시간 오늘 0시 (UTC ms) */
+export function kstDayStart(now = Date.now()): number {
+  const KST = 9 * 3600_000;
+  return Math.floor((now + KST) / 86_400_000) * 86_400_000 - KST;
+}
