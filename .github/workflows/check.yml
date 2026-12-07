@@ -1,0 +1,38 @@
+# 자동 검사: 코드가 올라올 때마다 타입 검사 → 린트 → 테스트 → 빌드
+# 비밀 값은 쓰지 않아요 (AI가 만든 PR에서도 안전하게 돌아가요)
+name: 자동 검사
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 타입·린트·테스트·빌드
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: 타입 검사
+        run: npm run typecheck
+      - name: 린트
+        run: npm run lint
+      - name: 테스트
+        run: npm test
+      - name: 빌드
+        run: npm run build

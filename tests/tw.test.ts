@@ -1,0 +1,10 @@
+import { parseTweak, tunerPrompt, TUNER_UNIT } from "../lib/unit-tweaks";
+import { feedbackToText } from "../lib/feedback";
+const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } };
+ok(parseTweak("설명\n```tweak\n- 짧게\n- 결론 먼저\n```") === "- 짧게\n- 결론 먼저", "parse");
+ok(parseTweak("no block") === null, "none");
+ok(parseTweak("```tweak\n" + "가".repeat(3000) + "\n```")!.length === 1500, "cap");
+ok(tunerPrompt(TUNER_UNIT, "", "x".repeat(900)).includes("(없음)"), "prompt");
+const t = feedbackToText([{ id: "1", text: "A", where: "보드", createdAt: 0 }, { id: "2", text: "B", where: "x", createdAt: 0, done: true }]);
+ok(t.includes("(1건)") && t.includes("A") && !t.includes("] B"), "fb");
+console.log("tweak tests OK");
