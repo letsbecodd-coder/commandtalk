@@ -215,7 +215,7 @@
 
 **설계 (2026-12-08 대표 승인)**: F1 연습 저장소에 장치 설치 → F2 앱 [🚀 AI에게 만들게 하기] → F3 [✅ 합치기 승인]·미리보기 → F4 다른 저장소로 확대. 이 앱(commandtalk) 자체는 제외.
 
-**F1 ✅ 완료 (2026-12-08)** — 연습 저장소 `letsbecodd-coder/ct-sandbox` (공개, 순수 HTML·JS, 로컬 사본 `C:SERSSER-SANDBOX`)
+**F1 ✅ 완료 (2026-12-08)** — 연습 저장소 `letsbecodd-coder/ct-sandbox` (공개, 순수 HTML·JS, 로컬 사본 `C:/Users/user/ct-sandbox`)
 - `.github/workflows/ct-build.yml` "AI 제작": 이슈에 `ct-build` 라벨 + 붙인 사람이 저장소 주인일 때만 → Claude Code Action(v1.0.296 해시 고정, sonnet, 최대 40턴, 30분) → 새 브랜치 `claude/issue-N-시각` → 다음 단계가 GitHub API로 브랜치를 찾아 PR 생성 + `check.yml`을 workflow_dispatch로 직접 시작
 - `check.yml` "자동 검사"(잡 이름 `검사`): push·workflow_dispatch만 (pull_request 이벤트는 승인 대기로 필수 검사를 막아서 뺌)
 - 대표가 한 설정: Claude GitHub App(이 저장소만), Anthropic 워크스페이스 `자동 제작`(월 $10 한도) 키 → 저장소 Secret `ANTHROPIC_API_KEY`, 룰셋 `main 잠금`(PR 필수·승인 0·필수 검사 `검사`·삭제/강제 푸시 금지·예외 없음), Actions 설정 "Allow GitHub Actions to create and approve pull requests"
