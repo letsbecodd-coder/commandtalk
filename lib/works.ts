@@ -124,6 +124,51 @@ export function touch(work: Work, patch: Partial<Work>, logText?: string): Work 
 export const kindOf = (k: WorkKind) => WORK_KINDS.find((x) => x.id === k) ?? WORK_KINDS[4];
 export const statusOf = (s: WorkStatus) => WORK_STATUSES.find((x) => x.id === s) ?? WORK_STATUSES[0];
 
+// ───────────── GitHub에서 가져오기 ─────────────
+
+export const GITHUB_OWNER_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+
+export interface GitHubRepoSummary {
+  fullName: string;
+  name: string;
+  description: string;
+  homepage: string;
+  language: string;
+  topics: string[];
+  archived: boolean;
+  fork: boolean;
+  private: boolean;
+  pushedAt: string;
+}
+
+const GAME_RE = /game|게임|unity|godot|phaser|puzzle|rpg/i;
+const AUTO_RE = /bot|봇|cron|automation|자동|scraper|crawler|trading|매매/i;
+const MONEY_RE = /trading|trade|매매|코인|crypto|bitcoin|stock|주식|invest/i;
+
+/** 저장소 → 작업물 카드 (종류·상태는 추측이라 나중에 고치면 돼요) */
+export function workFromRepo(r: GitHubRepoSummary): Work {
+  const text = `${r.name} ${r.description} ${r.topics.join(" ")}`;
+  const kind: WorkKind = GAME_RE.test(text) ? "game" : AUTO_RE.test(text) ? "automation" : "webapp";
+  const status: WorkStatus = r.archived ? "paused" : r.homepage ? "launched" : "building";
+  const w = newWork(r.name.replace(/[-_]+/g, " "), kind);
+  let url = "";
+  try {
+    const u = new URL(r.homepage);
+    if (u.protocol === "https:" || u.protocol === "http:") url = u.href;
+  } catch {
+    // 주소 없음
+  }
+  return {
+    ...w,
+    status,
+    summary: [r.description, r.language && `(${r.language})`].filter(Boolean).join(" ").slice(0, WORK_LIMITS.summaryChars),
+    repo: r.fullName,
+    url,
+    money: MONEY_RE.test(text),
+    log: [{ at: w.createdAt, text: "GitHub에서 가져옴" }],
+  };
+}
+
 // ───────────── AI 도우미 (한 번 호출로 기획·리스크·성과 관점을 함께) ─────────────
 
 export const BUILDER_UNIT: Unit = {

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Check, Copy, ExternalLink, Menu, Plus, Sparkles, Trash2 } from "lucide-react";
 import Markdown from "./Markdown";
+import ImportReposModal from "./ImportReposModal";
 import { askBuilder } from "@/lib/builder-ai";
 import { isValidRepo } from "@/lib/pr-protocol";
 import { STORAGE_KEYS, usePersistentState } from "@/lib/storage";
@@ -49,6 +50,7 @@ export default function BuilderConsole({ settings, onOpenDrawer }: { settings: S
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [newName, setNewName] = useState("");
   const [newKind, setNewKind] = useState<WorkKind>("webapp");
+  const [importOpen, setImportOpen] = useState(false);
   const list = Array.isArray(works) ? works : [];
   const selected = list.find((w) => w.id === selectedId) ?? null;
 
@@ -65,6 +67,14 @@ export default function BuilderConsole({ settings, onOpenDrawer }: { settings: S
 
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {importOpen && (
+        <ImportReposModal
+          settings={settings}
+          existing={list}
+          onImport={(added) => setWorks((prev) => [...added, ...prev].slice(0, WORK_LIMITS.works))}
+          onClose={() => setImportOpen(false)}
+        />
+      )}
       <header className="flex shrink-0 items-center gap-2.5 rounded-b-3xl bg-panel/85 px-3 pb-3 pt-[max(1rem,env(safe-area-inset-top))] shadow-[0_8px_24px_-16px_var(--color-shade)] backdrop-blur-xl md:px-4">
         <button
           type="button"
@@ -140,6 +150,14 @@ export default function BuilderConsole({ settings, onOpenDrawer }: { settings: S
                 <Plus className="h-4 w-4" /> 추가
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setImportOpen(true)}
+              className="mt-2 w-full rounded-2xl border border-dashed border-line py-2.5 text-sm font-semibold text-ink-dim hover:border-signal hover:text-signal"
+            >
+              🐙 GitHub 저장소에서 한 번에 가져오기
+            </button>
 
             {list.length === 0 ? (
               <div className="mt-10 text-center text-sm text-ink-dim">
