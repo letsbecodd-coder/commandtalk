@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { MessageSquarePlus, Settings as SettingsIcon } from "lucide-react";
 import { toDisplayText } from "@/lib/pr-protocol";
 import { hideUnitBlock } from "@/lib/custom-units";
+import { hideIdeasBlock } from "@/lib/ideas";
 import { formatTime } from "@/lib/format";
 import { useUsage } from "@/lib/use-usage";
 import { formatUsd, summarize } from "@/lib/usage";
@@ -26,6 +27,8 @@ interface Props {
   briefFilled: boolean;
   /** 진행 중인 프로젝트 수 (옛날 팀 모드의 프로젝트 보드) */
   runningOps: number;
+  /** 아이디어 보관함의 새 카드 수 */
+  newIdeas: number;
 }
 
 export default function UnitList({
@@ -41,6 +44,7 @@ export default function UnitList({
   onOpenBrief,
   briefFilled,
   runningOps,
+  newIdeas,
 }: Props) {
   const usage = summarize(useUsage());
   const noKeys = !["anthropic", "openai", "gemini"].some((p) => settings.keys[p as keyof Settings["keys"]]);
@@ -86,6 +90,9 @@ export default function UnitList({
 
       {/* 작은 버튼 한 줄 */}
       <nav className="scrollbar-hide flex gap-1.5 overflow-x-auto px-4 pb-3 pt-1 text-xs font-bold" aria-label="바로가기">
+        <Chip active={activeId === "ideas"} onClick={() => onSelect("ideas")}>
+          💡 아이디어{newIdeas > 0 && <span className="ml-0.5 rounded-full bg-signal px-1.5 text-[10px] text-on-signal">{newIdeas}</span>}
+        </Chip>
         <Chip active={activeId === "works"} onClick={() => onSelect("works")}>
           🏗️ 작업물
         </Chip>
@@ -191,7 +198,7 @@ function Row({
             {last && <span className="shrink-0 font-mono text-[10px] text-ink-faint">{formatTime(last.createdAt)}</span>}
           </span>
           <span className="mt-0.5 block truncate text-xs text-ink-dim">
-            {last ? hideUnitBlock(toDisplayText(last.content)) : unit.role}
+            {last ? hideIdeasBlock(hideUnitBlock(toDisplayText(last.content))) : unit.role}
           </span>
         </span>
       </button>

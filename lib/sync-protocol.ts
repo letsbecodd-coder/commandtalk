@@ -8,7 +8,7 @@ export const SYNC_LIMITS = {
 
 /** 동기화하는 줄 이름. 이 목록 밖의 키는 서버가 거절해요 */
 export const SYNC_KEY_RE =
-  /^(prefs|assets|performance|custom-units|operations|unit-tweaks|feedback|brief|memories|works|histories:[a-z0-9_-]{1,64}|usage:[a-z0-9-]{8,64})$/;
+  /^(prefs|assets|performance|custom-units|operations|unit-tweaks|feedback|brief|memories|works|ideas|histories:[a-z0-9_-]{1,64}|usage:[a-z0-9-]{8,64})$/;
 
 export interface SyncRowInfo {
   key: string;

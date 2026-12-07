@@ -14,6 +14,7 @@ import { parseUnitProposal } from "@/lib/custom-units";
 import { buildContext } from "@/lib/unit-context";
 import { readMemory, unsummarized } from "@/lib/memory";
 import { summarizeIfNeeded } from "@/lib/summarize";
+import { parseIdeas, readWorks, type Idea } from "@/lib/ideas";
 import { useWakeLock } from "@/lib/use-wake-lock";
 import { estimateCostUsd, getModel, PROVIDER_LABEL, resolveModelId } from "@/lib/models";
 import { hasCitations, searchWeb, streamChat } from "@/lib/chat-client";
@@ -46,6 +47,8 @@ interface Props {
   /** 다른 톡방에서 넘어온 요청: 방이 열리면 한 번 자동으로 보내요 */
   autoSend?: string | null;
   onAutoSent?: () => void;
+  /** 💡 기획 답변에서 나온 아이디어 카드를 보관함에 넣기 */
+  onIdeas?: (ideas: Idea[]) => void;
 }
 
 export default function ChatRoom({
@@ -62,6 +65,7 @@ export default function ChatRoom({
   onVerify,
   autoSend,
   onAutoSent,
+  onIdeas,
 }: Props) {
   const model = getModel(resolveModelId(unit, settings));
   const [tweakOpen, setTweakOpen] = useState(false);
@@ -308,6 +312,23 @@ export default function ChatRoom({
     for (const notice of notices) onSend(systemMessage(`ℹ️ ${notice}`));
     if (stopped) onSend(systemMessage("⏹ 응답을 중단했어요."));
     if (error) onSend(systemMessage(`⚠️ ${error}`));
+    if (reply && !stopped && !error && unit.id === "chief" && onIdeas) {
+      const parsed = parseIdeas(reply, sources, readWorks());
+      if (parsed) {
+        if (parsed.ideas.length) {
+          onIdeas(parsed.ideas);
+          onSend(systemMessage(`💡 아이디어 ${parsed.ideas.length}개를 보관함에 넣었어요. 🔍 검증 의견이 곧 붙어요.`));
+        }
+        if (parsed.dropped.length) {
+          onSend(
+            systemMessage(
+              `ℹ️ 근거 링크가 실제 검색 결과에 없어 보관함에 안 넣었어요: ${parsed.dropped.join(", ")}` +
+                (sources?.length ? "" : " (이번 답변은 웹 검색 없이 나왔어요. 🔍 검색 키를 넣거나 검색을 켜 주세요)"),
+            ),
+          );
+        }
+      }
+    }
   }
 
   function handleClear() {

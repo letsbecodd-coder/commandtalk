@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useCallback, useEffect, useMemo, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import UnitList from "./UnitList";
@@ -11,6 +11,9 @@ import BuilderConsole from "./BuilderConsole";
 import FeedbackModal from "./FeedbackModal";
 import CostModal from "./CostModal";
 import BriefModal from "./BriefModal";
+import IdeaBox from "./IdeaBox";
+import { IDEAS_KEY, IDEA_LIMITS, EFFORT_LABEL, type Idea } from "@/lib/ideas";
+import { verifyIdeas } from "@/lib/idea-ai";
 import { BRIEF_KEY, type Brief } from "@/lib/memory";
 import type { FeedbackMemo } from "@/lib/feedback";
 import { useOperations } from "@/lib/use-operations";
@@ -45,10 +48,19 @@ export default function CommandCenter() {
   const visibleUnits = useMemo(() => (showLegacy ? units : units.filter((u) => !u.legacy && !u.custom)), [units, showLegacy]);
   const boardView = showLegacy && searchParams.get("view") === "ops";
   const worksView = searchParams.get("view") === "works";
-  const activeUnit = boardView || worksView ? undefined : visibleUnits.find((u) => u.id === searchParams.get("unit"));
-  // 🔍 검증 받기: 검증 톡방이 열리면 한 번 자동으로 보낼 내용
-  const [pendingVerify, setPendingVerify] = useState<string | null>(null);
-  const roomOpen = Boolean(activeUnit) || boardView || worksView;
+  const ideasView = searchParams.get("view") === "ideas";
+  const activeUnit = boardView || worksView || ideasView ? undefined : visibleUnits.find((u) => u.id === searchParams.get("unit"));
+  // 다른 화면에서 넘긴 요청: 그 톡방이 열리면 한 번 자동으로 보내요 (🔍 검증 받기, 💡 기획에게 다듬기)
+  const [pendingSend, setPendingSend] = useState<{ unitId: string; text: string } | null>(null);
+  const roomOpen = Boolean(activeUnit) || boardView || worksView || ideasView;
+  // 💡 아이디어 보관함
+  const [ideas, setIdeas] = usePersistentState<Idea[]>(IDEAS_KEY, []);
+  const [verifying, setVerifying] = useState<string[]>([]);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const settingsRef = useRef(settings);
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
   const ops = useOperations(settings, units);
   // 프로젝트 진행 중에는 화면이 꺼지지 않게 (꺼지면 브라우저가 멈춰요)
   useWakeLock(Boolean(ops.runningId));
@@ -76,7 +88,7 @@ export default function CommandCenter() {
   const openUnit = useCallback(
     (id: string) => {
       setDrawerOpen(false);
-      const href = id === "ops" || id === "works" ? `/?view=${id}` : `/?unit=${id}`;
+      const href = id === "ops" || id === "works" || id === "ideas" ? `/?view=${id}` : id.startsWith("work:") ? `/?view=works&work=${encodeURIComponent(id.slice(5))}` : `/?unit=${id}`;
       if (roomOpen) {
         // 방끼리 이동할 때는 기록을 쌓지 않아요 (뒤로가기 → 목록)
         router.replace(href, { scroll: false });
@@ -129,10 +141,38 @@ export default function CommandCenter() {
     [setCustomUnits, clearHistory, activeUnit, router],
   );
 
+  // 🔍 검증 톡방 AI로 카드 검증 (대화 기록에는 안 남아요)
+  const runVerify = useCallback(
+    (targets: Idea[]) => {
+      if (!targets.length) return;
+      const ids = targets.map((i) => i.id);
+      setVerifying((prev) => [...new Set([...prev, ...ids])]);
+      setVerifyError(null);
+      verifyIdeas(settingsRef.current, targets, new AbortController().signal)
+        .then((verdicts) =>
+          setIdeas((prev) => prev.map((i) => (verdicts[i.id] ? { ...i, verdict: verdicts[i.id], updatedAt: Date.now() } : i))),
+        )
+        .catch((err: unknown) => setVerifyError(err instanceof Error ? err.message : "알 수 없는 오류"))
+        .finally(() => setVerifying((prev) => prev.filter((id) => !ids.includes(id))));
+    },
+    [setIdeas],
+  );
+
+  const addIdeas = useCallback(
+    (added: Idea[]) => {
+      setIdeas((prev) => [...added, ...(Array.isArray(prev) ? prev : [])].slice(0, IDEA_LIMITS.keep));
+      runVerify(added);
+    },
+    [setIdeas, runVerify],
+  );
+
+  const ideaList = Array.isArray(ideas) ? ideas : [];
+
   const list = (
     <UnitList
       units={visibleUnits}
-      activeId={boardView ? "ops" : worksView ? "works" : (activeUnit?.id ?? null)}
+      activeId={boardView ? "ops" : worksView ? "works" : ideasView ? "ideas" : (activeUnit?.id ?? null)}
+      newIdeas={ideaList.filter((i) => i.status === "new").length}
       runningOps={ops.runningId ? 1 : 0}
       histories={histories}
       settings={settings}
@@ -185,8 +225,40 @@ export default function CommandCenter() {
 
       {/* 채팅: 모바일에서는 방이 열렸을 때만 표시 */}
       <main className={`${roomOpen ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col`}>
-        {worksView ? (
-          <BuilderConsole settings={settings} onOpenDrawer={() => setDrawerOpen(true)} />
+        {ideasView ? (
+          <IdeaBox
+            ideas={ideaList}
+            onChange={(fn) => setIdeas((prev) => fn(Array.isArray(prev) ? prev : []))}
+            verifying={verifying}
+            verifyError={verifyError}
+            onVerify={(ids) => runVerify(ideaList.filter((i) => ids.includes(i.id)))}
+            onDiscuss={(idea) => {
+              setPendingSend({
+                unitId: "chief",
+                text: [
+                  `💡 보관함의 이 아이디어를 같이 다듬어 주세요. ${idea.origin === "memo" ? "제 메모라 근거가 없어요. 웹 검색으로 실제로 필요한 사람이 있는지 근거를 찾아 주세요." : "더 작게 시작할 방법과 첫 버전 범위를 알려 주세요."}`,
+                  "",
+                  `제목: ${idea.title}`,
+                  idea.pain && `불편: ${idea.pain}`,
+                  idea.summary && idea.summary !== idea.title && `내용: ${idea.summary}`,
+                  `연결: ${idea.workName ?? "새 작업물"} / 난이도 ${EFFORT_LABEL[idea.effort]}`,
+                  idea.verdict && `🔍 검증 의견: ${idea.verdict.text}`,
+                ]
+                  .filter((x): x is string => typeof x === "string")
+                  .join("\n"),
+              });
+              openUnit("chief");
+            }}
+            onOpenWork={(workId) => openUnit(`work:${workId}`)}
+            onOpenDrawer={() => setDrawerOpen(true)}
+          />
+        ) : worksView ? (
+          <BuilderConsole
+            key={searchParams.get("work") ?? "list"}
+            settings={settings}
+            initialWorkId={searchParams.get("work")}
+            onOpenDrawer={() => setDrawerOpen(true)}
+          />
         ) : boardView ? (
           <OperationBoard
             units={units}
@@ -218,13 +290,14 @@ export default function CommandCenter() {
             onVerify={
               activeUnit.id === "chief" || activeUnit.id === "engineer"
                 ? (text) => {
-                    setPendingVerify(text);
+                    setPendingSend({ unitId: "redteam", text });
                     openUnit("redteam");
                   }
                 : undefined
             }
-            autoSend={activeUnit.id === "redteam" ? pendingVerify : null}
-            onAutoSent={() => setPendingVerify(null)}
+            autoSend={pendingSend?.unitId === activeUnit.id ? pendingSend.text : null}
+            onAutoSent={() => setPendingSend(null)}
+            onIdeas={activeUnit.id === "chief" ? addIdeas : undefined}
           />
         ) : (
           <EmptyState />
@@ -238,7 +311,7 @@ export default function CommandCenter() {
       {feedbackOpen && (
         <FeedbackModal
           memos={feedback}
-          where={worksView ? "빌더 콘솔" : boardView ? "프로젝트 보드" : activeUnit ? `${activeUnit.name} 톡방` : "팀 목록"}
+          where={ideasView ? "아이디어 보관함" : worksView ? "빌더 콘솔" : boardView ? "프로젝트 보드" : activeUnit ? `${activeUnit.name} 톡방` : "팀 목록"}
           onChange={setFeedback}
           onClose={() => setFeedbackOpen(false)}
         />

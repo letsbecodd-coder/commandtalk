@@ -24,6 +24,7 @@ export const K = {
   brief: "commandtalk:brief",
   memories: "commandtalk:memories",
   works: "commandtalk:works",
+  ideas: "commandtalk:ideas",
   usage: "commandtalk:usage",
   usageRemote: "commandtalk:usage-remote",
   device: "commandtalk:device",
@@ -40,6 +41,7 @@ const SIMPLE_ROWS: Record<string, string> = {
   brief: K.brief,
   memories: K.memories,
   works: K.works,
+  ideas: K.ideas,
 };
 
 export type Prefs = Pick<Settings, "unitModels" | "githubRepo" | "opCallLimit">;
@@ -191,13 +193,13 @@ export function mergeRow(row: string, local: unknown, remote: unknown, firstSync
     const merged = unionById((local as ChatMessage[]) ?? [], (remote as ChatMessage[]) ?? []);
     return merged.sort((a, b) => a.createdAt - b.createdAt);
   }
-  if (row === "operations" || row === "performance" || row === "custom-units" || row === "feedback" || row === "works") {
+  if (row === "operations" || row === "performance" || row === "custom-units" || row === "feedback" || row === "works" || row === "ideas") {
     if (!Array.isArray(local) || !Array.isArray(remote)) return Array.isArray(remote) ? remote : local;
     const merged = unionById(local as { id: string; createdAt?: number }[], remote as { id: string }[]);
-    if (row === "operations" || row === "feedback" || row === "works") {
+    if (row === "operations" || row === "feedback" || row === "works" || row === "ideas") {
       merged.sort((a, b) => ((b as { createdAt?: number }).createdAt ?? 0) - ((a as { createdAt?: number }).createdAt ?? 0));
     }
-    return row === "operations" ? merged.slice(0, 20) : merged;
+    return row === "operations" ? merged.slice(0, 20) : row === "ideas" ? merged.slice(0, 200) : merged;
   }
   if (row === "assets") {
     const l = local as AssetState | undefined;

@@ -2,6 +2,7 @@ import { formatCostKrw, formatTime, formatTokens } from "@/lib/format";
 import { getModel } from "@/lib/models";
 import { toDisplayText } from "@/lib/pr-protocol";
 import { hideUnitBlock } from "@/lib/custom-units";
+import { hideIdeasBlock } from "@/lib/ideas";
 import type { ChatMessage, Unit } from "@/lib/types";
 import Markdown from "./Markdown";
 
@@ -68,7 +69,7 @@ export default function MessageBubble({
                       unit.tools.includes("github")
                         ? toDisplayText(message.content)
                         : unit.id === "chief"
-                          ? hideUnitBlock(message.content) // 팀 설계안은 아래 카드로 보여줘요
+                          ? hideIdeasBlock(hideUnitBlock(message.content)) // 팀 설계안·아이디어는 카드로 보여줘요
                           : message.content
                     }
                   />

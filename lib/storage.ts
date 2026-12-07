@@ -17,6 +17,7 @@ export const STORAGE_KEYS = {
   brief: "commandtalk:brief",
   memories: "commandtalk:memories",
   works: "commandtalk:works",
+  ideas: "commandtalk:ideas",
 } as const;
 
 export const DEFAULT_SETTINGS: Settings = {

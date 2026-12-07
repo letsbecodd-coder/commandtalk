@@ -44,10 +44,19 @@ const TASK_NEXT = { todo: "doing", doing: "done", done: "todo" } as const;
 const TASK_LABEL = { todo: "할 일", doing: "하는 중", done: "완료" } as const;
 
 /** 🏗️ 빌더 콘솔: 작업물 보관함 + 더 키우기 + 할 일 + 개발 지시서 */
-export default function BuilderConsole({ settings, onOpenDrawer }: { settings: Settings; onOpenDrawer: () => void }) {
+export default function BuilderConsole({
+  settings,
+  onOpenDrawer,
+  initialWorkId,
+}: {
+  settings: Settings;
+  onOpenDrawer: () => void;
+  /** 아이디어 보관함에서 넘어오면 그 작업물을 바로 열어요 */
+  initialWorkId?: string | null;
+}) {
   const [works, setWorks] = usePersistentState<Work[]>(WORKS_KEY, []);
   const [performance] = usePersistentState<PerformanceItem[]>(STORAGE_KEYS.performance, []);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialWorkId ?? null);
   const [newName, setNewName] = useState("");
   const [newKind, setNewKind] = useState<WorkKind>("webapp");
   const [importOpen, setImportOpen] = useState(false);
