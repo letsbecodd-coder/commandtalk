@@ -6,7 +6,7 @@ import {
   type BuildInfoResponse,
   type BuildStartResponse,
 } from "@/lib/build-protocol";
-import { BuildError, buildConfig, buildRepos, buildStatus, createBuildIssue, usedToday } from "@/lib/server/build";
+import { BuildError, buildConfig, buildRepos, buildStatus, createBuildIssue, mergeBuild, usedToday } from "@/lib/server/build";
 
 export const maxDuration = 30;
 
@@ -93,6 +93,26 @@ export async function POST(request: Request) {
     }
     const issue = await createBuildIssue(g.cfg, repo, title, text);
     return json({ issue: issue.number, issueUrl: issue.html_url, usedToday: used + 1 } satisfies BuildStartResponse);
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/** { repo, pr } → ✅ 합치기 승인 (대표가 앱에서 버튼을 눌렀을 때만) */
+export async function PUT(request: Request) {
+  const g = await guard(request);
+  if ("error" in g) return g.error;
+  if ("off" in g) return json({ error: "자동 제작이 아직 설정되지 않았어요." }, 409);
+  const body = (await request.json().catch(() => null)) as { repo?: unknown; pr?: unknown } | null;
+  const repo = typeof body?.repo === "string" ? body.repo.trim().toLowerCase() : "";
+  const pr = Number(body?.pr);
+  if (!REPO_RE.test(repo) || isBlockedRepo(repo) || !g.cfg.repos.includes(repo)) {
+    return json({ error: "자동 제작이 허용되지 않은 저장소예요." }, 403);
+  }
+  if (!Number.isInteger(pr) || pr < 1) return json({ error: "잘못된 요청이에요." }, 400);
+  try {
+    await mergeBuild(g.cfg, repo, pr);
+    return json({ merged: true });
   } catch (err) {
     return fail(err);
   }

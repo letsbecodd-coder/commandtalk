@@ -5,7 +5,7 @@ import { ArrowLeft, Check, Copy, ExternalLink, Menu, Plus, Sparkles, Trash2 } fr
 import Markdown from "./Markdown";
 import ImportReposModal from "./ImportReposModal";
 import { askBuilder } from "@/lib/builder-ai";
-import { buildInfo, buildStatus, fetchReadme, startBuild } from "@/lib/build-client";
+import { buildInfo, buildStatus, fetchReadme, mergeBuild, startBuild } from "@/lib/build-client";
 import {
   FINAL_STAGES,
   STAGE_LABEL,
@@ -355,18 +355,44 @@ function WorkDetail({
     try {
       const st = await buildStatus(task.build.repo, task.build.issue);
       if (!(st.stage in STAGE_LABEL)) return;
-      if (st.stage === task.build.stage && st.prUrl === task.build.prUrl) {
+      if (st.stage === task.build.stage && st.prUrl === task.build.prUrl && st.previewUrl === task.build.previewUrl) {
         setBuild(task.id, { checkedAt: Date.now() });
         return;
       }
       setBuild(
         task.id,
-        { stage: st.stage, prNumber: st.prNumber, prUrl: st.prUrl, runUrl: st.runUrl ?? task.build.runUrl, checkedAt: Date.now() },
+        {
+          stage: st.stage,
+          prNumber: st.prNumber,
+          prUrl: st.prUrl,
+          runUrl: st.runUrl ?? task.build.runUrl,
+          previewUrl: st.previewUrl ?? task.build.previewUrl,
+          checkedAt: Date.now(),
+        },
         st.stage === "merged" ? { status: "done" } : undefined,
         `🚀 ${STAGE_LABEL[st.stage]}: ${task.text.slice(0, 30)}`,
       );
     } catch {
       // 다음 확인 때 다시 시도
+    }
+  };
+
+  // ✅ 합치기 승인 (대표가 누를 때만)
+  const approveMerge = async (task: WorkTask) => {
+    const b = task.build;
+    if (!b?.prNumber || b.stage !== "ready") return;
+    const seen = b.previewUrl ? "미리보기로 화면을 확인하셨나요?\n\n" : "";
+    if (!window.confirm(`${seen}✅ PR #${b.prNumber}을 main에 합칠까요?\n"${task.text.slice(0, 80)}"\n\n합치면 실제 배포에 반영돼요.`)) return;
+    setBusy(`merge:${task.id}`);
+    setError(null);
+    try {
+      await mergeBuild(b.repo, b.prNumber);
+      setBuild(task.id, { stage: "merged", checkedAt: Date.now() }, { status: "done" }, `✅ 합치기 승인: ${task.text.slice(0, 30)}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "합치지 못했어요.");
+      void refresh(task);
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -834,6 +860,21 @@ function WorkDetail({
                       <a href={t.build.prUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-signal underline">
                         PR #{t.build.prNumber} 보기
                       </a>
+                    )}
+                    {t.build.previewUrl && t.build.stage !== "merged" && t.build.stage !== "closed" && (
+                      <a href={t.build.previewUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-signal underline">
+                        👀 미리보기
+                      </a>
+                    )}
+                    {t.build.stage === "ready" && t.build.prNumber && (
+                      <button
+                        type="button"
+                        onClick={() => void approveMerge(t)}
+                        disabled={Boolean(busy)}
+                        className="rounded-full bg-signal px-3 py-1 font-bold text-on-signal disabled:opacity-40"
+                      >
+                        {busy === `merge:${t.id}` ? "합치는 중…" : "✅ 합치기 승인"}
+                      </button>
                     )}
                     {t.build.runUrl && (t.build.stage === "failed" || t.build.stage === "working") && (
                       <a href={t.build.runUrl} target="_blank" rel="noopener noreferrer" className="text-ink-dim underline hover:text-ink">

@@ -55,6 +55,8 @@ export interface TaskBuild {
   prNumber?: number;
   prUrl?: string;
   runUrl?: string;
+  /** Vercel 미리보기 주소 (저장소가 Vercel에 연결돼 있으면) */
+  previewUrl?: string;
   checkedAt?: number;
 }
 
@@ -81,7 +83,11 @@ export interface BuildStatusResponse {
   prNumber?: number;
   prUrl?: string;
   runUrl?: string;
+  previewUrl?: string;
 }
+
+/** 자동 제작이 만든 PR인지 (AI 브랜치 이름) — 다른 PR은 앱에서 합치지 않아요 */
+export const BUILD_BRANCH_RE = /^(claude\/)?issue-\d+(-|$)/;
 
 /** 이슈 본문: 대표가 승인한 개발 지시서 + 작업물 정보 */
 export function buildIssueBody(work: { name: string; summary: string }, task: { text: string; devBrief?: string }): string {

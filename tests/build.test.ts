@@ -16,6 +16,13 @@ assert.ok(B.REPO_RE.test("letsbecodd-coder/ct-sandbox"));
 assert.ok(!B.REPO_RE.test("../etc/passwd"));
 assert.ok(!B.REPO_RE.test("a/b/c"));
 
+// 앱에서 합칠 수 있는 건 AI 제작 브랜치뿐
+assert.ok(B.BUILD_BRANCH_RE.test("claude/issue-6-20261207-1211"));
+assert.ok(B.BUILD_BRANCH_RE.test("issue-12"));
+assert.ok(!B.BUILD_BRANCH_RE.test("fix/pr-step"));
+assert.ok(!B.BUILD_BRANCH_RE.test("claude/issue-x"));
+assert.ok(!B.BUILD_BRANCH_RE.test("main"));
+
 // 이슈 본문: 지시서가 들어가고 길이 제한
 const body = B.buildIssueBody({ name: "연습장", summary: "시험\n용" }, { text: "다크 모드", devBrief: "## 목표\n어둡게" });
 assert.ok(body.includes("다크 모드") && body.includes("## 목표") && body.includes("> 시험 용"));

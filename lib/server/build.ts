@@ -1,5 +1,5 @@
 import "server-only";
-import { BUILD_LABEL, REPO_RE, isBlockedRepo, kstDayStart, type BuildStage, type BuildStatusResponse } from "@/lib/build-protocol";
+import { BUILD_BRANCH_RE, BUILD_LABEL, REPO_RE, isBlockedRepo, kstDayStart, type BuildStage, type BuildStatusResponse } from "@/lib/build-protocol";
 
 /**
  * 자동 제작용 GitHub 쓰기 토큰 (Vercel Production 환경 변수에만).
@@ -52,6 +52,8 @@ export async function gh<T>(cfg: BuildConfig, path: string, init?: { method?: st
   if (res.status === 403 || res.status === 404)
     throw new BuildError("자동 제작 토큰이 이 저장소에 권한이 없어요. 토큰의 저장소 선택과 권한(Issues 쓰기)을 확인해 주세요.");
   if (res.status === 429) throw new BuildError("GitHub 요청 한도에 걸렸어요. 잠시 뒤 다시 해 주세요.");
+  if (res.status === 405) throw new BuildError("아직 합칠 수 없어요. 자동 검사가 끝났는지, main 잠금 조건을 통과했는지 확인해 주세요.", 409);
+  if (res.status === 409) throw new BuildError("그사이 PR에 새 커밋이 올라왔어요. 🔄 확인을 누른 뒤 다시 해 주세요.", 409);
   if (!res.ok) throw new BuildError(`GitHub 오류 (${res.status})`);
   return (await res.json()) as T;
 }
@@ -88,6 +90,8 @@ export async function createBuildIssue(cfg: BuildConfig, repo: string, title: st
 
 interface RawPull {
   number: number;
+  title: string;
+  base: { ref: string };
   html_url: string;
   state: "open" | "closed";
   merged_at: string | null;
@@ -120,12 +124,8 @@ export async function buildStatus(cfg: BuildConfig, repo: string, issueNo: numbe
     const base = { prNumber: pr.number, prUrl: pr.html_url };
     if (pr.merged_at) return { stage: "merged", ...base };
     if (pr.state === "closed") return { stage: "closed", ...base };
-    const checks = await gh<RawCheckRuns>(cfg, `/repos/${repo}/commits/${pr.head.sha}/check-runs?per_page=50`);
-    const mine = checks.check_runs.filter((c) => c.name === "검사");
-    let stage: BuildStage = "checking";
-    if (mine.some((c) => c.status === "completed" && c.conclusion === "success")) stage = "ready";
-    else if (mine.length && mine.every((c) => c.status === "completed" && c.conclusion !== "success")) stage = "check_failed";
-    return { stage, ...base };
+    const [stage, previewUrl] = await Promise.all([checkStage(cfg, repo, pr.head.sha), previewOf(cfg, repo, pr.head.sha)]);
+    return { stage, ...base, ...(previewUrl ? { previewUrl } : {}) };
   }
 
   if (issue.state === "closed") return { stage: "closed" };
@@ -141,4 +141,54 @@ export async function buildStatus(cfg: BuildConfig, repo: string, issueNo: numbe
   if (run.status !== "completed") return { stage: "working", runUrl: run.html_url };
   if (run.conclusion === "success") return { stage: "checking", runUrl: run.html_url };
   return { stage: "failed", runUrl: run.html_url };
+}
+
+/** 그 커밋의 자동 검사 "검사" 결과 */
+async function checkStage(cfg: BuildConfig, repo: string, sha: string): Promise<BuildStage> {
+  const checks = await gh<RawCheckRuns>(cfg, `/repos/${repo}/commits/${sha}/check-runs?per_page=50`);
+  const mine = checks.check_runs.filter((c) => c.name === "검사");
+  if (mine.some((c) => c.status === "completed" && c.conclusion === "success")) return "ready";
+  if (mine.length && mine.every((c) => c.status === "completed" && c.conclusion !== "success")) return "check_failed";
+  return "checking";
+}
+
+interface RawDeployment {
+  id: number;
+}
+interface RawDeploymentStatus {
+  state: string;
+  environment_url?: string;
+  target_url?: string;
+}
+
+/** Vercel이 남긴 미리보기 주소 (권한이 없거나 연결 안 돼 있으면 없음) */
+async function previewOf(cfg: BuildConfig, repo: string, sha: string): Promise<string | undefined> {
+  try {
+    const deps = await gh<RawDeployment[]>(cfg, `/repos/${repo}/deployments?sha=${sha}&per_page=5`);
+    for (const d of deps) {
+      const statuses = await gh<RawDeploymentStatus[]>(cfg, `/repos/${repo}/deployments/${d.id}/statuses?per_page=5`);
+      const ok = statuses.find((x) => x.state === "success");
+      const url = ok?.environment_url || ok?.target_url;
+      if (url && /^https:\/\//.test(url)) return url;
+    }
+  } catch {
+    // 미리보기는 있으면 좋은 것: 실패해도 넘어가요
+  }
+  return undefined;
+}
+
+/**
+ * ✅ 합치기 승인: 대표가 앱에서 누를 때만.
+ * AI 제작 브랜치의 PR이고, main으로 가고, 자동 검사를 통과했을 때만 합쳐요 (GitHub main 잠금이 한 번 더 막아요).
+ */
+export async function mergeBuild(cfg: BuildConfig, repo: string, prNo: number): Promise<void> {
+  const pr = await gh<RawPull>(cfg, `/repos/${repo}/pulls/${prNo}`);
+  if (pr.merged_at) return;
+  if (pr.state !== "open") throw new BuildError("이미 닫힌 PR이에요.", 409);
+  if (!BUILD_BRANCH_RE.test(pr.head.ref) || pr.base.ref !== "main") throw new BuildError("자동 제작으로 만든 PR만 앱에서 합칠 수 있어요.", 403);
+  if ((await checkStage(cfg, repo, pr.head.sha)) !== "ready") throw new BuildError("자동 검사를 아직 통과하지 않았어요.", 409);
+  await gh(cfg, `/repos/${repo}/pulls/${prNo}/merge`, {
+    method: "PUT",
+    body: { merge_method: "squash", sha: pr.head.sha, commit_title: `${pr.title.slice(0, 200)} (#${prNo})` },
+  });
 }

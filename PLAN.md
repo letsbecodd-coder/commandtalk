@@ -229,6 +229,13 @@
 - 같이 넣음: 기획 맥락에 보관함(거절·대기 아이디어 → 다시 제안 금지), 저장소 README 앞부분(숨은 주석·이미지·코드 제거, 1200자) — 가져오기 때 자동 + [📖 README 읽어 오기]
 - 주의: 비공개 저장소로 넓히면 검사 결과 읽기 권한(Checks)이 필요할 수 있음 — F4 때 확인
 
+**F3 — 코드 완료, 대표 설정 대기 (2026-12-08)**
+- 문제 발견: AI 커밋·PR이 Actions 기본 키(GITHUB_TOKEN)로 만들어지면 GitHub가 검사를 정상 경로로 안 붙임 → workflow_dispatch로 직접 돌린 검사는 main 잠금이 인정 안 함(PR #7에서 확인, 빈 커밋 push로 통과시킴)
+- 해결: ct-sandbox의 PR 만들기 단계를 대표 토큰 `CT_BOT_TOKEN`(저장소 Secret, ct-sandbox만, Pull requests 쓰기·Contents 읽기)으로 → pull_request 검사가 정상으로 돎. check.yml은 push·pull_request·수동
+- 앱: 상태가 🟢일 때 [✅ 합치기 승인] (PUT /api/tools/build) — 서버가 다시 확인: 허용 저장소, AI 제작 브랜치(`claude/issue-N`)의 PR, main 대상, 검사 "검사" 통과 → squash 합치기(head sha 고정). GitHub main 잠금이 한 번 더 막음
+- [👀 미리보기]: GitHub deployments에 Vercel이 남긴 주소 (저장소를 Vercel에 연결했을 때만)
+- 제작 토큰(`GITHUB_BUILD_TOKEN`) 권한 추가 필요: Contents 읽기·쓰기, Pull requests 읽기·쓰기, Deployments 읽기
+
 ---
 
 ### G. 앱 자가 수정 (보류, 2026-12-07 결정)
