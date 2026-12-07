@@ -111,3 +111,36 @@ export function kstDayStart(now = Date.now()): number {
   const KST = 9 * 3600_000;
   return Math.floor((now + KST) / 86_400_000) * 86_400_000 - KST;
 }
+
+export interface VercelComment {
+  user: { login: string; type: string } | null;
+  body: string | null;
+}
+
+/** vercel.app 미리보기 주소만 (vercel.live/open-feedback/<주소> 형태도 풀어서) */
+function vercelPreviewUrl(raw: string): string | undefined {
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:") return undefined;
+    if (u.hostname.endsWith(".vercel.app")) return `https://${u.hostname}/`;
+    const m = u.hostname === "vercel.live" && u.pathname.match(/^\/open-feedback\/([a-z0-9-]+\.vercel\.app)\/?$/i);
+    return m ? `https://${m[1].toLowerCase()}/` : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * PR에 vercel[bot]이 단 댓글에서 [Preview](…) 주소 찾기.
+ * 공개 저장소라 누구나 댓글을 달 수 있어서, vercel[bot]이 쓴 댓글의 vercel.app 주소만 믿어요.
+ */
+export function previewFromVercelComment(comments: VercelComment[]): string | undefined {
+  for (const c of [...comments].reverse()) {
+    if (c.user?.login !== "vercel[bot]" || c.user.type !== "Bot") continue;
+    for (const m of (c.body ?? "").matchAll(/\[Preview\]\((https:\/\/[^)\s]+)\)/g)) {
+      const url = vercelPreviewUrl(m[1]);
+      if (url) return url;
+    }
+  }
+  return undefined;
+}

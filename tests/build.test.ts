@@ -23,6 +23,17 @@ assert.ok(!B.BUILD_BRANCH_RE.test("fix/pr-step"));
 assert.ok(!B.BUILD_BRANCH_RE.test("claude/issue-x"));
 assert.ok(!B.BUILD_BRANCH_RE.test("main"));
 
+// Vercel 미리보기: vercel[bot] 댓글의 vercel.app 주소만
+const bot = { login: "vercel[bot]", type: "Bot" };
+const table = "| [ct-sandbox](https://vercel.com/x/ct-sandbox) | Ready | [Preview](https://vercel.live/open-feedback/ct-sandbox-git-claude-issue-9-x.vercel.app?via=pr-comment-visit-preview-link&passThrough=1), [Comment](https://vercel.live/c) |";
+assert.equal(B.previewFromVercelComment([{ user: bot, body: table }]), "https://ct-sandbox-git-claude-issue-9-x.vercel.app/");
+assert.equal(B.previewFromVercelComment([{ user: bot, body: "[Preview](https://abc-123.vercel.app/)" }]), "https://abc-123.vercel.app/");
+assert.equal(B.previewFromVercelComment([{ user: { login: "someone", type: "User" }, body: "[Preview](https://evil.vercel.app)" }]), undefined);
+assert.equal(B.previewFromVercelComment([{ user: { login: "vercel[bot]", type: "User" }, body: "[Preview](https://a.vercel.app)" }]), undefined);
+assert.equal(B.previewFromVercelComment([{ user: bot, body: "[Preview](https://evil.com/a.vercel.app)" }]), undefined);
+assert.equal(B.previewFromVercelComment([{ user: bot, body: "[Preview](http://a.vercel.app)" }]), undefined);
+assert.equal(B.previewFromVercelComment([{ user: bot, body: "[Preview](https://vercel.live/open-feedback/evil.com)" }]), undefined);
+
 // 이슈 본문: 지시서가 들어가고 길이 제한
 const body = B.buildIssueBody({ name: "연습장", summary: "시험\n용" }, { text: "다크 모드", devBrief: "## 목표\n어둡게" });
 assert.ok(body.includes("다크 모드") && body.includes("## 목표") && body.includes("> 시험 용"));

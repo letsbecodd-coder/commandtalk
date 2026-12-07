@@ -1,5 +1,5 @@
 import "server-only";
-import { BUILD_BRANCH_RE, BUILD_LABEL, REPO_RE, isBlockedRepo, kstDayStart, type BuildStage, type BuildStatusResponse } from "@/lib/build-protocol";
+import { BUILD_BRANCH_RE, BUILD_LABEL, REPO_RE, previewFromVercelComment, type VercelComment, isBlockedRepo, kstDayStart, type BuildStage, type BuildStatusResponse } from "@/lib/build-protocol";
 
 /**
  * 자동 제작용 GitHub 쓰기 토큰 (Vercel Production 환경 변수에만).
@@ -124,7 +124,7 @@ export async function buildStatus(cfg: BuildConfig, repo: string, issueNo: numbe
     const base = { prNumber: pr.number, prUrl: pr.html_url };
     if (pr.merged_at) return { stage: "merged", ...base };
     if (pr.state === "closed") return { stage: "closed", ...base };
-    const [stage, previewUrl] = await Promise.all([checkStage(cfg, repo, pr.head.sha), previewOf(cfg, repo, pr.head.sha)]);
+    const [stage, previewUrl] = await Promise.all([checkStage(cfg, repo, pr.head.sha), previewOf(cfg, repo, pr.head.sha, pr.number)]);
     return { stage, ...base, ...(previewUrl ? { previewUrl } : {}) };
   }
 
@@ -161,8 +161,14 @@ interface RawDeploymentStatus {
   target_url?: string;
 }
 
-/** Vercel이 남긴 미리보기 주소 (권한이 없거나 연결 안 돼 있으면 없음) */
-async function previewOf(cfg: BuildConfig, repo: string, sha: string): Promise<string | undefined> {
+async function previewOf(cfg: BuildConfig, repo: string, sha: string, prNo: number): Promise<string | undefined> {
+  try {
+    const comments = await gh<VercelComment[]>(cfg, `/repos/${repo}/issues/${prNo}/comments?per_page=50`);
+    const fromComment = previewFromVercelComment(comments);
+    if (fromComment) return fromComment;
+  } catch {
+    // 아래 배포 기록으로
+  }
   try {
     const deps = await gh<RawDeployment[]>(cfg, `/repos/${repo}/deployments?sha=${sha}&per_page=5`);
     for (const d of deps) {
