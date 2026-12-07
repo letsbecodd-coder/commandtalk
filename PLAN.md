@@ -68,7 +68,7 @@
 
 ## 남은 단계 (제안 순서, 대표 승인 필요)
 
-> 2026-12-08 대표 승인 순서: R(간소화) ✅ → C 아이디어 보관함 ✅ → F0 자동 검사 ✅ → **F 자동 제작**(F1 ✅) → C+ 신호→아이디어 → E 아침 브리핑·텔레그램 → D 요청 접수 사이트. B4는 F 뒤에 다시 판단, G는 보류.
+> 2026-12-08 대표 승인 순서: R(간소화) ✅ → C 아이디어 보관함 ✅ → F0 자동 검사 ✅ → **F 자동 제작**(F1 ✅ F2 ✅) → C+ 신호→아이디어 → E 아침 브리핑·텔레그램 → D 요청 접수 사이트. B4는 F 뒤에 다시 판단, G는 보류.
 > 아래 단계 설명에 남은 옛 팀 이름은 새 구조로 읽어요: 리서치팀·기획실장 → 💡 기획, 리스크관리팀·성과분석팀 → 🔍 검증, 개발팀 → 🛠️ 개발.
 
 ### R. 간소화 — 톡방 3개 ✅ 완료 (2026-12-08)
@@ -221,7 +221,7 @@
 - 대표가 한 설정: Claude GitHub App(이 저장소만), Anthropic 워크스페이스 `자동 제작`(월 $10 한도) 키 → 저장소 Secret `ANTHROPIC_API_KEY`, 룰셋 `main 잠금`(PR 필수·승인 0·필수 검사 `검사`·삭제/강제 푸시 금지·예외 없음), Actions 설정 "Allow GitHub Actions to create and approve pull requests"
 - 배운 것: ① `label_trigger` 기본값이 `claude`라서 꼭 지정 ② AI 커밋은 기본 키로 올라가 다른 검사를 안 깨움 → 검사를 직접 시작 ③ 저장소 설정 변경도 main 잠금 때문에 PR로 올리고 대표가 합침
 - 첫 결과: 이슈 #1 "버튼 누를 때마다 횟수 세기" → AI 작업 약 20초 → PR #4 → 검사 통과 → 대표 합침 ✅
-**F2 — 코드 완료, 대표 설정 대기 (2026-12-08)**
+**F2 ✅ 완료 (2026-12-08)** — 앱 버튼으로 "다크 모드 버튼 추가" → 이슈 #6 → PR #7 → 검사 통과까지 확인
 - 서버 `app/api/tools/build` (+ `lib/server/build.ts`, `lib/build-protocol.ts`): 잠금 로그인 필수. GET → 켜짐 여부·허용 저장소·오늘 사용 수 / GET ?repo&issue → 진행 단계(waiting·working·checking·ready·check_failed·failed·merged·closed) / POST → 이슈 생성 후 `ct-build` 라벨 붙이기
 - 환경 변수 (Vercel **Production만**): `GITHUB_BUILD_TOKEN`(세밀한 토큰, ct-sandbox만, Issues 읽기·쓰기 + Pull requests·Actions 읽기), `BUILD_REPOS`(쉼표 목록). commandtalk는 목록에 넣어도 서버가 무조건 뺌
 - 하루 5번 (한국 시간, 허용 저장소의 ct-build 이슈 수로 셈), 💰 작업물·지시서 없는 할 일은 버튼 없음
@@ -267,7 +267,8 @@ Claude는 대표의 계정에 로그인할 수 없어요. 그래서 **본인 확
 - [x] (B단계) 동기화 칸 초록 "켜짐" 확인
 - [x] GitHub 토큰을 "모든 저장소 + 읽기 전용"(Contents·Metadata Read-only)으로 교체 (2026-12-08). 개발팀 PR 올리기는 이 토큰으로 안 됨(일시 중지 상태라 영향 없음). F단계에서 쓰기 권한은 따로 안전하게 설계
 - [ ] **2027년 3월 초 GitHub 읽기 토큰 만료** → 같은 방법으로 새로 만들어 앱 설정에 넣기 (폰·PC 각각)
-- [ ] (F2) GitHub에서 ct-sandbox 전용 제작 토큰 만들기 → Vercel Production에 `GITHUB_BUILD_TOKEN`·`BUILD_REPOS` → 재배포. **토큰 만료일을 여기 적기**
+- [x] (F2) ct-sandbox 전용 제작 토큰 → Vercel Production `GITHUB_BUILD_TOKEN`·`BUILD_REPOS` → 재배포 (2026-12-08)
+- [ ] **2027년 3월 7일쯤 제작 토큰(CommandTalk 자동 제작, 90일) 만료** → 같은 권한으로 새로 만들어 Vercel에 교체 + 재배포
 - [ ] (C단계) 네이버·유튜브·카카오 API 키 발급
 - [ ] (D단계) 텔레그램 봇 만들기 (BotFather)
 - [ ] (E단계) AI 제공자에서 자동 작업 전용 키 발급 + 월 사용 한도 설정
