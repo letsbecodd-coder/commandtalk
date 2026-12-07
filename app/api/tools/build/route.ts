@@ -6,7 +6,7 @@ import {
   type BuildInfoResponse,
   type BuildStartResponse,
 } from "@/lib/build-protocol";
-import { BuildError, buildConfig, buildRepos, buildStatus, createBuildIssue, mergeBuild, usedToday } from "@/lib/server/build";
+import { BuildError, buildConfig, buildRepos, buildStatus, createBuildIssue, mergeBuild, startFix, usedToday } from "@/lib/server/build";
 
 export const maxDuration = 30;
 
@@ -76,8 +76,23 @@ export async function POST(request: Request) {
   if ("error" in g) return g.error;
   if ("off" in g) return json({ error: "자동 제작이 아직 설정되지 않았어요." }, 409);
 
-  const body = (await request.json().catch(() => null)) as { repo?: unknown; title?: unknown; body?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as
+    | { repo?: unknown; title?: unknown; body?: unknown; action?: unknown; issue?: unknown }
+    | null;
   const repo = typeof body?.repo === "string" ? body.repo.trim().toLowerCase() : "";
+  // 🔧 고치기: { action: "fix", repo, issue }
+  if (body?.action === "fix") {
+    const issue = Number(body.issue);
+    if (!REPO_RE.test(repo) || isBlockedRepo(repo) || !g.cfg.repos.includes(repo)) {
+      return json({ error: "자동 제작이 허용되지 않은 저장소예요." }, 403);
+    }
+    if (!Number.isInteger(issue) || issue < 1) return json({ error: "잘못된 요청이에요." }, 400);
+    try {
+      return json({ fixes: await startFix(g.cfg, repo, issue) });
+    } catch (err) {
+      return fail(err);
+    }
+  }
   const title = typeof body?.title === "string" ? body.title.replace(/\s+/g, " ").trim() : "";
   const text = typeof body?.body === "string" ? body.body.trim() : "";
   if (!REPO_RE.test(repo) || isBlockedRepo(repo) || !g.cfg.repos.includes(repo)) {

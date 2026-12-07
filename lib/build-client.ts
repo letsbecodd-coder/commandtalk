@@ -15,6 +15,13 @@ export const buildInfo = () => call<BuildInfoResponse>("/api/tools/build");
 export const buildStatus = (repo: string, issue: number) =>
   call<BuildStatusResponse>(`/api/tools/build?repo=${encodeURIComponent(repo)}&issue=${issue}`);
 
+export const fixBuild = (repo: string, issue: number) =>
+  call<{ fixes: number }>("/api/tools/build", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "fix", repo, issue }),
+  });
+
 export const mergeBuild = (repo: string, pr: number) =>
   call<{ merged: boolean }>("/api/tools/build", {
     method: "PUT",

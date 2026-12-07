@@ -5,8 +5,9 @@ import { ArrowLeft, Check, Copy, ExternalLink, Menu, Plus, Sparkles, Trash2 } fr
 import Markdown from "./Markdown";
 import ImportReposModal from "./ImportReposModal";
 import { askBuilder } from "@/lib/builder-ai";
-import { buildInfo, buildStatus, fetchReadme, mergeBuild, startBuild } from "@/lib/build-client";
+import { buildInfo, buildStatus, fetchReadme, fixBuild, mergeBuild, startBuild } from "@/lib/build-client";
 import {
+  BUILD_LIMITS,
   FINAL_STAGES,
   STAGE_LABEL,
   buildIssueBody,
@@ -374,6 +375,24 @@ function WorkDetail({
       );
     } catch {
       // 다음 확인 때 다시 시도
+    }
+  };
+
+  // 🔧 검사 실패 → AI에게 고치게 하기 (대표가 누를 때만, 제작 한 건당 최대 2번)
+  const askFix = async (task: WorkTask) => {
+    const b = task.build;
+    if (!b || (b.stage !== "check_failed" && b.stage !== "failed")) return;
+    const left = BUILD_LIMITS.fixesPerBuild - (b.fixes ?? 0);
+    if (!window.confirm(`🔧 AI가 실패 기록을 보고 고친 새 PR을 만들어요. (AI 1회 비용)\n남은 고치기: ${left}/${BUILD_LIMITS.fixesPerBuild}번\n\n시작할까요?`)) return;
+    setBusy(`fix:${task.id}`);
+    setError(null);
+    try {
+      const res = await fixBuild(b.repo, b.issue);
+      setBuild(task.id, { stage: "working", fixes: res.fixes, checkedAt: Date.now() }, undefined, `🔧 고치기 ${res.fixes}번째: ${task.text.slice(0, 30)}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "고치기를 시작하지 못했어요.");
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -874,6 +893,16 @@ function WorkDetail({
                         className="rounded-full bg-signal px-3 py-1 font-bold text-on-signal disabled:opacity-40"
                       >
                         {busy === `merge:${t.id}` ? "합치는 중…" : "✅ 합치기 승인"}
+                      </button>
+                    )}
+                    {(t.build.stage === "check_failed" || t.build.stage === "failed") && (t.build.fixes ?? 0) < BUILD_LIMITS.fixesPerBuild && (
+                      <button
+                        type="button"
+                        onClick={() => void askFix(t)}
+                        disabled={Boolean(busy)}
+                        className="rounded-full bg-amber/20 px-3 py-1 font-bold text-amber disabled:opacity-40"
+                      >
+                        {busy === `fix:${t.id}` ? "부탁하는 중…" : `🔧 AI에게 고치게 하기${t.build.fixes ? ` (${t.build.fixes}/${BUILD_LIMITS.fixesPerBuild})` : ""}`}
                       </button>
                     )}
                     {t.build.runUrl && (t.build.stage === "failed" || t.build.stage === "working") && (

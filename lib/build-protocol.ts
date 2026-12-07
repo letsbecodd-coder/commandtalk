@@ -4,12 +4,16 @@
  */
 
 export const BUILD_LABEL = "ct-build";
+/** 🔧 검사 실패 → AI가 고치기 */
+export const FIX_LABEL = "ct-fix";
 
 export const BUILD_LIMITS = {
   titleChars: 100,
   bodyChars: 8000,
   /** 하루(한국 시간) 최대 제작 횟수 — 허용 저장소 전체 합계 */
   perDay: 5,
+  /** 제작 한 건당 🔧 고치기 최대 횟수 */
+  fixesPerBuild: 2,
 } as const;
 
 /** 자동 제작에서 무조건 빼는 저장소 (이 앱 자체 — G단계 보류 결정) */
@@ -57,6 +61,8 @@ export interface TaskBuild {
   runUrl?: string;
   /** Vercel 미리보기 주소 (저장소가 Vercel에 연결돼 있으면) */
   previewUrl?: string;
+  /** 🔧 고치기 횟수 */
+  fixes?: number;
   checkedAt?: number;
 }
 

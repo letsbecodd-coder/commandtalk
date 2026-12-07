@@ -1,5 +1,5 @@
 import "server-only";
-import { BUILD_BRANCH_RE, BUILD_LABEL, REPO_RE, previewFromVercelComment, type VercelComment, isBlockedRepo, kstDayStart, type BuildStage, type BuildStatusResponse } from "@/lib/build-protocol";
+import { BUILD_BRANCH_RE, BUILD_LABEL, BUILD_LIMITS, FIX_LABEL, REPO_RE, previewFromVercelComment, type VercelComment, isBlockedRepo, kstDayStart, type BuildStage, type BuildStatusResponse } from "@/lib/build-protocol";
 
 /**
  * 자동 제작용 GitHub 쓰기 토큰 (Vercel Production 환경 변수에만).
@@ -60,6 +60,7 @@ export async function gh<T>(cfg: BuildConfig, path: string, init?: { method?: st
 
 interface RawIssue {
   number: number;
+  title: string;
   html_url: string;
   created_at: string;
   state: "open" | "closed";
@@ -101,6 +102,7 @@ interface RawPull {
 
 interface RawRun {
   html_url: string;
+  display_title: string;
   status: string;
   conclusion: string | null;
   created_at: string;
@@ -120,6 +122,15 @@ export async function buildStatus(cfg: BuildConfig, repo: string, issueNo: numbe
   const closesRe = new RegExp(`(close[sd]?|fix(e[sd])?|resolve[sd]?) #${issueNo}\\b`, "i");
   const pr = pulls.find((p) => branchRe.test(p.head.ref) || closesRe.test(p.body ?? ""));
 
+  // AI가 이 이슈로 지금 일하는 중이면 (처음 제작이든 🔧 고치기든) "만드는 중"
+  const runs = await gh<{ workflow_runs: RawRun[] }>(cfg, `/repos/${repo}/actions/runs?event=issues&per_page=20`);
+  const created = Date.parse(issue.created_at);
+  const mine = runs.workflow_runs
+    .filter((r) => r.name === "AI 제작" && r.display_title === issue.title && Date.parse(r.created_at) >= created - 5_000)
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const busy = mine.find((r) => r.status !== "completed");
+  if (busy) return { stage: "working", runUrl: busy.html_url, ...(pr && pr.state === "open" ? { prNumber: pr.number, prUrl: pr.html_url } : {}) };
+
   if (pr) {
     const base = { prNumber: pr.number, prUrl: pr.html_url };
     if (pr.merged_at) return { stage: "merged", ...base };
@@ -130,15 +141,9 @@ export async function buildStatus(cfg: BuildConfig, repo: string, issueNo: numbe
 
   if (issue.state === "closed") return { stage: "closed" };
 
-  // 아직 PR이 없으면: 이슈를 만든 뒤 시작된 "AI 제작" 실행을 봐요
-  const runs = await gh<{ workflow_runs: RawRun[] }>(cfg, `/repos/${repo}/actions/runs?event=issues&per_page=20`);
-  const created = Date.parse(issue.created_at);
-  const run = runs.workflow_runs
-    .filter((r) => r.name === "AI 제작" && Date.parse(r.created_at) >= created - 5_000)
-    .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
-    .find((r) => r.conclusion !== "skipped");
+  // 아직 PR이 없으면: 이 이슈의 가장 최근 "AI 제작" 실행 결과
+  const run = mine.find((r) => r.conclusion !== "skipped");
   if (!run) return { stage: "waiting" };
-  if (run.status !== "completed") return { stage: "working", runUrl: run.html_url };
   if (run.conclusion === "success") return { stage: "checking", runUrl: run.html_url };
   return { stage: "failed", runUrl: run.html_url };
 }
@@ -197,4 +202,31 @@ export async function mergeBuild(cfg: BuildConfig, repo: string, prNo: number): 
     method: "PUT",
     body: { merge_method: "squash", sha: pr.head.sha, commit_title: `${pr.title.slice(0, 200)} (#${prNo})` },
   });
+}
+
+interface RawEvent {
+  event: string;
+  label?: { name: string };
+}
+
+/**
+ * 🔧 고치기: 이슈에 ct-fix 라벨 → 그 저장소의 AI 제작 장치가 실패 기록을 보고 고친 새 PR을 만들어요.
+ * 이슈당 최대 횟수는 GitHub 기록(라벨 붙인 횟수)으로 서버가 셉니다.
+ */
+export async function startFix(cfg: BuildConfig, repo: string, issueNo: number): Promise<number> {
+  const status = await buildStatus(cfg, repo, issueNo);
+  if (status.stage !== "check_failed" && status.stage !== "failed") throw new BuildError("검사에 실패한 제작만 고칠 수 있어요.", 409);
+  const events = await gh<RawEvent[]>(cfg, `/repos/${repo}/issues/${issueNo}/events?per_page=100`);
+  const used = events.filter((e) => e.event === "labeled" && e.label?.name === FIX_LABEL).length;
+  if (used >= BUILD_LIMITS.fixesPerBuild) {
+    throw new BuildError(`이 제작은 이미 ${BUILD_LIMITS.fixesPerBuild}번 고쳤어요. 지시서를 고쳐서 새로 만들어 보세요.`, 429);
+  }
+  // 라벨이 없으면 만들기 (이미 있으면 GitHub가 422 → 무시)
+  await gh(cfg, `/repos/${repo}/labels`, { method: "POST", body: { name: FIX_LABEL, color: "f9a825", description: "CommandTalk: 검사 실패를 AI가 고치기" } }).catch(
+    () => undefined,
+  );
+  // 혹시 남아 있으면 떼고 다시 붙여야 "붙는 순간" 신호가 가요
+  await gh(cfg, `/repos/${repo}/issues/${issueNo}/labels/${FIX_LABEL}`, { method: "DELETE" }).catch(() => undefined);
+  await gh(cfg, `/repos/${repo}/issues/${issueNo}/labels`, { method: "POST", body: { labels: [FIX_LABEL] } });
+  return used + 1;
 }
