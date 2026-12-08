@@ -1,5 +1,5 @@
 import "server-only";
-import { BUILD_BRANCH_RE, BUILD_LABEL, BUILD_LIMITS, FIX_LABEL, REPO_RE, previewFromVercelComment, type VercelComment, isBlockedRepo, kstDayStart, type BuildStage, type BuildStatusResponse } from "@/lib/build-protocol";
+import { BUILD_BRANCH_RE, BUILD_LABEL, toolFolderOf, BUILD_LIMITS, FIX_LABEL, REPO_RE, previewFromVercelComment, type VercelComment, isBlockedRepo, kstDayStart, type BuildStage, type BuildStatusResponse } from "@/lib/build-protocol";
 
 /**
  * 자동 제작용 GitHub 쓰기 토큰 (Vercel Production 환경 변수에만).
@@ -135,8 +135,14 @@ export async function buildStatus(cfg: BuildConfig, repo: string, issueNo: numbe
     const base = { prNumber: pr.number, prUrl: pr.html_url };
     if (pr.merged_at) return { stage: "merged", ...base };
     if (pr.state === "closed") return { stage: "closed", ...base };
-    const [stage, previewUrl] = await Promise.all([checkStage(cfg, repo, pr.head.sha), previewOf(cfg, repo, pr.head.sha, pr.number)]);
-    return { stage, ...base, ...(previewUrl ? { previewUrl } : {}) };
+    const [stage, previewUrl, folder] = await Promise.all([
+      checkStage(cfg, repo, pr.head.sha),
+      previewOf(cfg, repo, pr.head.sha, pr.number),
+      folderOf(cfg, repo, pr.number),
+    ]);
+    // 도구 공장이면 미리보기는 그 도구 폴더로 바로
+    const preview = previewUrl && folder ? `${previewUrl.replace(/\/+$/, "")}/${folder}/` : previewUrl;
+    return { stage, ...base, ...(preview ? { previewUrl: preview } : {}), ...(folder ? { folder } : {}) };
   }
 
   if (issue.state === "closed") return { stage: "closed" };
@@ -146,6 +152,16 @@ export async function buildStatus(cfg: BuildConfig, repo: string, issueNo: numbe
   if (!run) return { stage: "waiting" };
   if (run.conclusion === "success") return { stage: "checking", runUrl: run.html_url };
   return { stage: "failed", runUrl: run.html_url };
+}
+
+/** 🏭 PR이 한 도구 폴더(tools/<이름>)만 바꿨으면 그 폴더 */
+async function folderOf(cfg: BuildConfig, repo: string, prNo: number): Promise<string | undefined> {
+  try {
+    const files = await gh<{ filename: string }[]>(cfg, `/repos/${repo}/pulls/${prNo}/files?per_page=100`);
+    return toolFolderOf(files.map((f) => f.filename));
+  } catch {
+    return undefined;
+  }
 }
 
 /** 그 커밋의 자동 검사 "검사" 결과 */

@@ -59,3 +59,13 @@ assert.equal(buildIdeasContext(), undefined);
 const ctx = buildIdeasContext()!;
 assert.ok(ctx.includes("코인 봇") && ctx.includes("헬스장 알림") && !ctx.includes("만든 것"));
 console.log("build-test ok");
+
+// 🏭 도구 공장 폴더
+assert.equal(B.toolFolderOf(["tools/cs-reply/index.html", "tools/cs-reply/app.js"]), "tools/cs-reply");
+assert.equal(B.toolFolderOf(["tools/cs-reply/index.html", "tools/other/app.js"]), undefined);
+assert.equal(B.toolFolderOf(["tools/cs-reply/index.html", "index.html"]), undefined);
+assert.equal(B.toolFolderOf(["tools/CS_Reply/index.html"]), undefined);
+assert.equal(B.toolFolderOf(["tools/index.html"]), undefined);
+assert.equal(B.toolFolderOf([]), undefined);
+assert.ok(B.buildIssueBody({ name: "a", summary: "", folder: "tools/cs-reply" }, { text: "t" }).includes("`tools/cs-reply/` 안에서만"));
+assert.ok(!B.buildIssueBody({ name: "a", summary: "", folder: "../x" }, { text: "t" }).includes("작업 폴더"));

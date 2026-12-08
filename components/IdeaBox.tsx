@@ -50,10 +50,12 @@ interface Props {
   onDiscuss: (idea: Idea) => void;
   onOpenWork: (workId: string) => void;
   onOpenDrawer: () => void;
+  /** 새 작업물을 연결할 기본 저장소 (설정의 GitHub 저장소 = 🏭 도구 공장) */
+  defaultRepo: string;
 }
 
 /** 💡 아이디어 보관함: 기획이 가져온 아이디어 + 대표 메모. [만들어 줘]를 눌러야 작업물로 이어져요 */
-export default function IdeaBox({ ideas, onChange, verifying, verifyError, onVerify, onDiscuss, onOpenWork, onOpenDrawer }: Props) {
+export default function IdeaBox({ ideas, onChange, verifying, verifyError, onVerify, onDiscuss, onOpenWork, onOpenDrawer, defaultRepo }: Props) {
   const [filter, setFilter] = useState<IdeaStatus | "all">("new");
   const [memo, setMemo] = useState("");
   const list = Array.isArray(ideas) ? ideas : [];
@@ -78,7 +80,7 @@ export default function IdeaBox({ ideas, onChange, verifying, verifyError, onVer
     ].filter(Boolean);
     const target = idea.workName ? `"${idea.workName}" 작업물에 할 일로` : "새 작업물로";
     if (!window.confirm(`${warn.length ? `${warn.join("\n")}\n\n` : ""}"${idea.title}"\n${target} 넣을까요?`)) return;
-    const { works, workId } = applyApproval(idea, readWorks());
+    const { works, workId } = applyApproval(idea, readWorks(), defaultRepo);
     try {
       window.localStorage.setItem(WORKS_KEY, JSON.stringify(works));
     } catch {

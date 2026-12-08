@@ -6,7 +6,7 @@ import Markdown from "./Markdown";
 import ImportReposModal from "./ImportReposModal";
 import { askBuilder } from "@/lib/builder-ai";
 import { buildInfo, buildStatus, fetchReadme, fixBuild, mergeBuild, startBuild } from "@/lib/build-client";
-import {
+import { TOOL_FOLDER_RE,
   BUILD_LIMITS,
   FINAL_STAGES,
   STAGE_LABEL,
@@ -356,6 +356,11 @@ function WorkDetail({
     try {
       const st = await buildStatus(task.build.repo, task.build.issue);
       if (!(st.stage in STAGE_LABEL)) return;
+      // 🏭 도구 공장: 첫 제작 PR이 만든 폴더를 작업물에 기억 (다음 할 일도 같은 폴더에서)
+      if (st.folder && TOOL_FOLDER_RE.test(st.folder) && task.build.repo === repoKey) {
+        const folder = st.folder;
+        onChange((w) => (w.folder ? w : touch(w, { folder }, `🏭 폴더: ${folder}`)));
+      }
       if (st.stage === task.build.stage && st.prUrl === task.build.prUrl && st.previewUrl === task.build.previewUrl) {
         setBuild(task.id, { checkedAt: Date.now() });
         return;
@@ -667,6 +672,11 @@ function WorkDetail({
               {repoHref && (
                 <a href={repoHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full bg-panel-2 px-2.5 py-1 text-ink-dim hover:text-signal">
                   <ExternalLink className="h-3 w-3" /> {work.repo}
+                </a>
+              )}
+              {repoHref && work.folder && TOOL_FOLDER_RE.test(work.folder) && (
+                <a href={`${repoHref}/tree/main/${work.folder}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full bg-panel-2 px-2.5 py-1 text-ink-dim hover:text-signal">
+                  🏭 {work.folder}
                 </a>
               )}
               {work.url && safeHref(work.url) && (

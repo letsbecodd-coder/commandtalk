@@ -1,4 +1,5 @@
 import type { SearchSource } from "./search-protocol";
+import { isBlockedRepo, REPO_RE } from "./build-protocol";
 import { newId, newTask, newWork, touch, WORKS_KEY, WORK_LIMITS, type Work } from "./works";
 
 /**
@@ -197,7 +198,8 @@ export function parseVerdicts(text: string, ideas: Idea[], now = Date.now()): Re
 // ───────────── ✅ 만들어 줘 → 작업물 ─────────────
 
 /** 승인: 연결 작업물에 할 일을 넣거나 새 작업물을 만들어요. 바뀐 작업물 목록과 연결된 작업물 id를 돌려줘요 */
-export function applyApproval(idea: Idea, works: Work[]): { works: Work[]; workId: string } {
+/** defaultRepo: 새 작업물을 연결할 기본 저장소 (설정의 GitHub 저장소 = 🏭 도구 공장) */
+export function applyApproval(idea: Idea, works: Work[], defaultRepo = ""): { works: Work[]; workId: string } {
   const taskText = `${idea.title}${idea.summary ? ` — ${idea.summary}` : ""}`.slice(0, WORK_LIMITS.taskChars);
   const why = ideaScorecard(idea);
   const target = idea.workId ? works.find((w) => w.id === idea.workId) : undefined;
@@ -214,6 +216,7 @@ export function applyApproval(idea: Idea, works: Work[]): { works: Work[]; workI
     ...base,
     summary: [idea.summary, idea.pain && `(불편: ${idea.pain})`].filter(Boolean).join(" ").slice(0, WORK_LIMITS.summaryChars),
     money: idea.money,
+    repo: REPO_RE.test(defaultRepo.trim().toLowerCase()) && !isBlockedRepo(defaultRepo) ? defaultRepo.trim() : "",
     tasks: [{ ...newTask(`첫 버전 만들기: ${idea.summary || idea.title}`, "ai"), why }],
     log: [{ at: base.createdAt, text: `아이디어에서 시작: ${idea.title.slice(0, 30)}` }],
   };

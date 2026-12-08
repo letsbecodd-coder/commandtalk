@@ -75,6 +75,8 @@ export interface Work {
   repo: string;
   /** 저장소 README 앞부분 (외부 글 — 자료로만) */
   readme?: string;
+  /** 🏭 도구 공장 저장소 안 폴더 (예: tools/cs-reply). 첫 자동 제작 PR에서 알아내요 */
+  folder?: string;
   url: string;
   /** 돈이 걸린 작업물 (자동매매 등): 자동 배포 대상에서 빠져요 */
   money: boolean;

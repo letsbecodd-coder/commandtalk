@@ -90,17 +90,31 @@ export interface BuildStatusResponse {
   prUrl?: string;
   runUrl?: string;
   previewUrl?: string;
+  /** 🏭 도구 공장: 이 작업물이 들어간 폴더 (예: tools/cs-reply) */
+  folder?: string;
+}
+
+/** 🏭 도구 공장 폴더 이름: tools/<영어 소문자-숫자-하이픈> */
+export const TOOL_FOLDER_RE = /^tools\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** PR이 바꾼 파일들이 모두 한 도구 폴더 안이면 그 폴더 (아니면 없음) */
+export function toolFolderOf(files: string[]): string | undefined {
+  const folders = new Set(files.map((f) => f.split("/").slice(0, 2).join("/")));
+  if (folders.size !== 1) return undefined;
+  const [only] = folders;
+  return files.every((f) => f.startsWith(`${only}/`)) && TOOL_FOLDER_RE.test(only) ? only : undefined;
 }
 
 /** 자동 제작이 만든 PR인지 (AI 브랜치 이름) — 다른 PR은 앱에서 합치지 않아요 */
 export const BUILD_BRANCH_RE = /^(claude\/)?issue-\d+(-|$)/;
 
 /** 이슈 본문: 대표가 승인한 개발 지시서 + 작업물 정보 */
-export function buildIssueBody(work: { name: string; summary: string }, task: { text: string; devBrief?: string; why?: string }): string {
+export function buildIssueBody(work: { name: string; summary: string; folder?: string }, task: { text: string; devBrief?: string; why?: string }): string {
   return [
     `> CommandTalk에서 대표가 승인한 자동 제작 요청이에요. 작업물: **${work.name}**`,
     work.summary ? `> ${work.summary.replace(/\n/g, " ").slice(0, 300)}` : "",
     "",
+    ...(work.folder && TOOL_FOLDER_RE.test(work.folder) ? ["## 작업 폴더", `\`${work.folder}/\` 안에서만 고쳐요 (이미 있는 도구예요).`, ""] : []),
     `## 할 일`,
     task.text,
     "",
