@@ -71,7 +71,8 @@ export async function ideasFromSignals(
       onText?.(out);
     } else if (ev.type === "error") error = ev.message;
   }
-  if (error && !out) throw new Error(error);
+  // 어느 AI의 키 문제인지 바로 알 수 있게 모델 이름을 붙여요
+  if (error && !out) throw new Error(`💡 기획 AI(${model.label}): ${error}`);
   const parsed = parseIdeas(out, signalsAsSources(signals), readWorks());
   if (!parsed) throw new Error("아이디어 카드를 읽지 못했어요. 한 번 더 해 주세요.");
   const summary = out.replace(/```ideas[\s\S]*$/, "").trim();
