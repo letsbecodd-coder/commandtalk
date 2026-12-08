@@ -248,6 +248,12 @@
 - ct-sandbox `ct-build.yml`의 `fix` 잡: 실패한 브랜치·검사 기록(gh run view --log-failed, 15KB) 찾기 → 그 브랜치에서 시작(base_branch)해 AI가 최소 수정 → 대표 토큰으로 새 PR(🤖🔧) + 예전 PR 닫기. 워크플로 권한에 actions: read 추가
 - 상태: 이 이슈 제목의 "AI 제작" 실행이 진행 중이면 처음 제작이든 고치기든 🟡 만드는 중
 
+**🏭 F4-1 도구 공장 (2026-12-08)** — `letsbecodd-coder/commandtalk-test`를 승인 아이디어 전용 저장소로
+- 도구 하나 = `tools/<영어-이름>/` 폴더 하나 → 배포 주소 `/tools/<이름>/`. AI 제작 PR은 그 폴더 하나만 바꿀 수 있음(`scripts/scope.mjs`, 검사 단계)
+- 검사(`scripts/check.mjs`): 문법·파일 연결 + 도구마다 title·description·og·viewport, 외부 스크립트·fetch 등 외부 요청·이메일/전화 입력칸 금지
+- 앱: 승인한 아이디어의 새 작업물은 설정의 GitHub 저장소(=도구 공장)에 자동 연결. 첫 PR이 만든 폴더를 `work.folder`로 기억 → 다음 이슈에 "## 작업 폴더" → 미리보기도 그 폴더로
+- 대표 설정 필요: 저장소 공개 전환(비공개는 무료 요금제에서 main 잠금 규칙이 안 먹음), Claude 앱·Secret 2개·Actions PR 허용·main 잠금·Vercel 연결, 제작 토큰에 저장소 추가 + BUILD_REPOS
+
 ---
 
 ### G. 앱 자가 수정 (보류, 2026-12-07 결정)
