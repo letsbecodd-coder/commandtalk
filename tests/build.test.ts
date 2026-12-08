@@ -67,5 +67,5 @@ assert.equal(B.toolFolderOf(["tools/cs-reply/index.html", "index.html"]), undefi
 assert.equal(B.toolFolderOf(["tools/CS_Reply/index.html"]), undefined);
 assert.equal(B.toolFolderOf(["tools/index.html"]), undefined);
 assert.equal(B.toolFolderOf([]), undefined);
-assert.ok(B.buildIssueBody({ name: "a", summary: "", folder: "tools/cs-reply" }, { text: "t" }).includes("`tools/cs-reply/` 안에서만"));
+assert.ok(B.buildIssueBody({ name: "a", summary: "", folder: "tools/cs-reply" }, { text: "t" }).includes("`tools/cs-reply/` 폴더에서만"));
 assert.ok(!B.buildIssueBody({ name: "a", summary: "", folder: "../x" }, { text: "t" }).includes("작업 폴더"));

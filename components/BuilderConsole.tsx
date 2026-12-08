@@ -340,7 +340,8 @@ function WorkDetail({
       setBuildCfg({ ...buildCfg, usedToday: res.usedToday });
       setBuild(
         task.id,
-        { repo: repoKey, issue: res.issue, issueUrl: res.issueUrl, startedAt: Date.now(), stage: "waiting" },
+        // 다시 만들 때 예전 PR·미리보기·고치기 횟수는 비워요
+        { repo: repoKey, issue: res.issue, issueUrl: res.issueUrl, startedAt: Date.now(), stage: "waiting", prNumber: undefined, prUrl: undefined, runUrl: undefined, previewUrl: undefined, fixes: undefined, checkedAt: undefined },
         { status: "doing" },
         `🚀 AI 제작 시작: ${task.text.slice(0, 30)}`,
       );
@@ -857,7 +858,7 @@ function WorkDetail({
                     >
                       {busy === `brief:${t.id}` ? "지시서 쓰는 중…" : t.devBrief ? (openBrief === t.id ? "지시서 접기" : "📝 지시서 보기") : "📝 개발 지시서 만들기 (AI 1회)"}
                     </button>
-                    {t.devBrief && canBuild && (!t.build || t.build.stage === "failed") && (
+                    {t.devBrief && canBuild && (!t.build || t.build.stage === "failed" || t.build.stage === "closed") && (
                       <button
                         type="button"
                         onClick={() => void launch(t)}

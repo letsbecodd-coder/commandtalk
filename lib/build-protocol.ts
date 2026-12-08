@@ -114,7 +114,7 @@ export function buildIssueBody(work: { name: string; summary: string; folder?: s
     `> CommandTalk에서 대표가 승인한 자동 제작 요청이에요. 작업물: **${work.name}**`,
     work.summary ? `> ${work.summary.replace(/\n/g, " ").slice(0, 300)}` : "",
     "",
-    ...(work.folder && TOOL_FOLDER_RE.test(work.folder) ? ["## 작업 폴더", `\`${work.folder}/\` 안에서만 고쳐요 (이미 있는 도구예요).`, ""] : []),
+    ...(work.folder && TOOL_FOLDER_RE.test(work.folder) ? ["## 작업 폴더", `\`${work.folder}/\` 폴더에서만 작업해요 (main에 아직 없으면 이 이름으로 새로 만들어요).`, ""] : []),
     `## 할 일`,
     task.text,
     "",
