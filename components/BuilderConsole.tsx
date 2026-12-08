@@ -935,6 +935,18 @@ function WorkDetail({
                 {openBrief === t.id && t.devBrief && (
                   <div className="mt-2 rounded-xl bg-panel p-3 text-sm">
                     <Markdown text={t.devBrief} />
+                    {(!t.build || t.build.stage === "failed" || t.build.stage === "closed") && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm("지금 기준으로 개발 지시서를 다시 쓸까요? (AI 1회)")) void makeBrief(t);
+                        }}
+                        disabled={Boolean(busy)}
+                        className="mt-2 rounded-full bg-panel-2 px-3 py-1 text-[11px] font-semibold text-ink-dim hover:text-signal disabled:opacity-40"
+                      >
+                        {busy === `brief:${t.id}` ? "다시 쓰는 중…" : "🔁 지시서 다시 쓰기"}
+                      </button>
+                    )}
                   </div>
                 )}
               </li>
