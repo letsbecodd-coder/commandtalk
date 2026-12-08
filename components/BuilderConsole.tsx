@@ -943,7 +943,9 @@ function WorkDetail({
         <p className="mt-3 text-[11px] text-ink-faint">
           {canBuild
             ? `🚀 지시서가 있는 할 일은 [AI에게 만들게 하기]로 바로 맡길 수 있어요. 오늘 ${buildCfg!.usedToday}/${buildCfg!.perDay}번 사용.`
-            : (buildBlock ?? "지시서를 복사해서 Claude Code에 붙여 넣으면 그 저장소에서 작업해요.")}
+            : !work.repo
+              ? "🔗 위 [정보 수정]에서 GitHub 저장소를 연결하면 🚀 AI 자동 제작을 쓸 수 있어요."
+              : (buildBlock ?? "지시서를 복사해서 Claude Code에 붙여 넣으면 그 저장소에서 작업해요.")}
         </p>
       </section>
 
