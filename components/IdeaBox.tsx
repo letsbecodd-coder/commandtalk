@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { ExternalLink, Menu, Send } from "lucide-react";
 import { notifyExternalChange } from "@/lib/storage";
+import type { Settings } from "@/lib/types";
+import SignalPanel from "./SignalPanel";
 import { WORKS_KEY } from "@/lib/works";
 import {
   EFFORT_LABEL,
@@ -52,14 +54,21 @@ interface Props {
   onOpenDrawer: () => void;
   /** 새 작업물을 연결할 기본 저장소 (설정의 GitHub 저장소 = 🏭 도구 공장) */
   defaultRepo: string;
+  /** 📡 신호 모으기용 (네이버 키·기획 AI 키·관심사) */
+  settings: Settings;
+  onInterests: (list: string[]) => void;
+  /** 새 아이디어를 보관함에 넣고 검증까지 */
+  onAddIdeas: (ideas: Idea[]) => void;
 }
 
 /** 💡 아이디어 보관함: 기획이 가져온 아이디어 + 대표 메모. [만들어 줘]를 눌러야 작업물로 이어져요 */
-export default function IdeaBox({ ideas, onChange, verifying, verifyError, onVerify, onDiscuss, onOpenWork, onOpenDrawer, defaultRepo }: Props) {
+export default function IdeaBox({ ideas, onChange, verifying, verifyError, onVerify, onDiscuss, onOpenWork, onOpenDrawer, defaultRepo, settings, onInterests, onAddIdeas }: Props) {
   const [filter, setFilter] = useState<IdeaStatus | "all">("new");
+  const [tag, setTag] = useState<string | null>(null);
   const [memo, setMemo] = useState("");
   const list = Array.isArray(ideas) ? ideas : [];
-  const shown = list.filter((i) => filter === "all" || i.status === filter);
+  const tags = [...new Set(list.map((i) => i.interest).filter((t): t is string => Boolean(t)))];
+  const shown = list.filter((i) => (filter === "all" || i.status === filter) && (!tag || i.interest === tag));
   const count = (s: IdeaStatus) => list.filter((i) => i.status === s).length;
 
   const patch = (id: string, p: Partial<Idea>) =>
@@ -113,6 +122,16 @@ export default function IdeaBox({ ideas, onChange, verifying, verifyError, onVer
 
       <div className="thin-scroll min-h-0 flex-1 overflow-y-auto px-3 py-4 md:px-6">
         <div className="mx-auto max-w-2xl space-y-3">
+          <SignalPanel
+            settings={settings}
+            onInterests={onInterests}
+            onIdeas={(added) => {
+              onAddIdeas(added);
+              setFilter("new");
+              setTag(null);
+            }}
+          />
+
           {/* 메모 던지기 */}
           <div className="rounded-2xl bg-panel p-2 shadow-soft">
             <div className="flex gap-2">
@@ -152,6 +171,19 @@ export default function IdeaBox({ ideas, onChange, verifying, verifyError, onVer
             ))}
           </nav>
 
+          {tags.length > 0 && (
+            <nav className="scrollbar-hide flex gap-1.5 overflow-x-auto text-[11px] font-bold" aria-label="관심사">
+              <button type="button" onClick={() => setTag(null)} className={`shrink-0 rounded-full px-2.5 py-1 ${!tag ? "bg-ink text-panel" : "bg-panel text-ink-dim shadow-soft"}`}>
+                전체
+              </button>
+              {tags.map((t) => (
+                <button key={t} type="button" onClick={() => setTag(tag === t ? null : t)} className={`shrink-0 rounded-full px-2.5 py-1 ${tag === t ? "bg-ink text-panel" : "bg-panel text-ink-dim shadow-soft"}`}>
+                  ⭐ {t}
+                </button>
+              ))}
+            </nav>
+          )}
+
           {filter === "new" && unverified.length > 1 && verifying.length === 0 && (
             <button
               type="button"
@@ -169,7 +201,7 @@ export default function IdeaBox({ ideas, onChange, verifying, verifyError, onVer
                 <>
                   아직 새 아이디어가 없어요.
                   <br />
-                  💡 기획 톡방에서 &ldquo;요즘 뜨는 것 중에 만들 만한 아이디어 3개&rdquo;를 물어보세요.
+                  위 ⭐ 관심사를 누르거나, 💡 기획 톡방에서 &ldquo;만들 만한 아이디어 3개&rdquo;를 물어보세요.
                 </>
               ) : (
                 "여기는 비어 있어요."
@@ -226,6 +258,7 @@ function IdeaCard({
         {idea.lifespan && <span className="rounded-full bg-panel-2 px-2 py-0.5">{LIFESPAN_LABEL[idea.lifespan]}</span>}
         {idea.money && <span className="rounded-full bg-amber/20 px-2 py-0.5">💰 돈 관련 · 참고용</span>}
         {idea.origin === "memo" && <span className="rounded-full bg-panel-2 px-2 py-0.5 text-ink-dim">📝 내 메모 · 근거 없음</span>}
+        {idea.interest && <span className="rounded-full bg-signal/15 px-2 py-0.5">⭐ {idea.interest}</span>}
       </div>
       <h3 className="text-[15px] font-extrabold leading-snug">{idea.title}</h3>
       {idea.pain && <p className="text-sm text-ink-dim">😣 {idea.pain}</p>}

@@ -40,6 +40,8 @@ export interface Idea {
   /** 이미 있는 대안과 그 한계 */
   alternatives?: string;
   sources: { title: string; url: string }[];
+  /** ⭐ 어떤 관심사로 찾은 아이디어인지 */
+  interest?: string;
   origin: IdeaOrigin;
   verdict?: IdeaVerdict;
   status: IdeaStatus;

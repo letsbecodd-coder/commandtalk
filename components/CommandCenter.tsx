@@ -229,6 +229,9 @@ export default function CommandCenter() {
           <IdeaBox
             ideas={ideaList}
             defaultRepo={settings.githubRepo}
+            settings={settings}
+            onInterests={(list) => setSettings((prev) => ({ ...prev, interests: list }))}
+            onAddIdeas={addIdeas}
             onChange={(fn) => setIdeas((prev) => fn(Array.isArray(prev) ? prev : []))}
             verifying={verifying}
             verifyError={verifyError}

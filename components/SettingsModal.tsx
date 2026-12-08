@@ -26,6 +26,8 @@ const KEY_FIELDS: { key: keyof ApiKeys; label: string; hint: string }[] = [
   { key: "gemini", label: "GEMINI_API_KEY", hint: "Gemini 모델" },
   { key: "github", label: "GITHUB_TOKEN", hint: "작업물 가져오기·코드 읽기" },
   { key: "search", label: "검색 API 키", hint: "기획·검증의 웹검색 (Tavily)" },
+  { key: "naverId", label: "네이버 Client ID", hint: "📡 불편 신호 모으기" },
+  { key: "naverSecret", label: "네이버 Client Secret", hint: "📡 불편 신호 모으기" },
 ];
 
 const PROVIDERS: Provider[] = ["anthropic", "openai", "gemini"];
@@ -126,7 +128,7 @@ export default function SettingsModal({
               <span className="mt-1 flex items-center gap-1">
                 <input
                   type={visible[key] ? "text" : "password"}
-                  value={draft.keys[key]}
+                  value={draft.keys[key] ?? ""}
                   onChange={(e) => setKey(key, e.target.value)}
                   autoComplete="off"
                   spellCheck={false}

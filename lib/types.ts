@@ -50,6 +50,9 @@ export interface ApiKeys {
   anthropic: string;
   github: string;
   search: string;
+  /** 📡 네이버 검색 API (불편 신호 모으기) */
+  naverId?: string;
+  naverSecret?: string;
 }
 
 export interface Settings {
@@ -58,6 +61,8 @@ export interface Settings {
   unitModels: Record<string, string>;
   /** 개발팀이 PR을 올릴 저장소 (owner/repo). 테스트용 저장소를 권장 */
   githubRepo: string;
+  /** ⭐ 내 관심사 (아이디어 상자의 맞춤 추천 칩) */
+  interests?: string[];
   /** 공유 프로젝트 보드 (Supabase). 비어 있으면 이 브라우저에만 저장 */
   board: BoardSettings;
   /** 프로젝트 1건당 API 호출 상한 (모델 + 검색) */
