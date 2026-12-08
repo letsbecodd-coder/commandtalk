@@ -92,6 +92,20 @@ export interface BuildStatusResponse {
   previewUrl?: string;
   /** 🏭 도구 공장: 이 작업물이 들어간 폴더 (예: tools/cs-reply) */
   folder?: string;
+  /** 합친 뒤 실제 주소 (저장소 site.json의 url + 폴더) */
+  liveUrl?: string;
+}
+
+/** site.json의 url + 도구 폴더 → 실제 주소 (https만) */
+export function liveUrlOf(siteUrl: unknown, folder: string | undefined): string | undefined {
+  if (typeof siteUrl !== "string" || !folder || !TOOL_FOLDER_RE.test(folder)) return undefined;
+  try {
+    const u = new URL(siteUrl);
+    if (u.protocol !== "https:" || u.username || u.password) return undefined;
+    return `${u.origin}/${folder}/`;
+  } catch {
+    return undefined;
+  }
 }
 
 /** 🏭 도구 공장 폴더 이름: tools/<영어 소문자-숫자-하이픈> */

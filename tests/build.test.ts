@@ -69,3 +69,11 @@ assert.equal(B.toolFolderOf(["tools/index.html"]), undefined);
 assert.equal(B.toolFolderOf([]), undefined);
 assert.ok(B.buildIssueBody({ name: "a", summary: "", folder: "tools/cs-reply" }, { text: "t" }).includes("`tools/cs-reply/` 폴더에서만"));
 assert.ok(!B.buildIssueBody({ name: "a", summary: "", folder: "../x" }, { text: "t" }).includes("작업 폴더"));
+
+// 🌐 실제 주소
+assert.equal(B.liveUrlOf("https://commandtalk-test.vercel.app", "tools/cs-reply"), "https://commandtalk-test.vercel.app/tools/cs-reply/");
+assert.equal(B.liveUrlOf("https://commandtalk-test.vercel.app/", "tools/cs-reply"), "https://commandtalk-test.vercel.app/tools/cs-reply/");
+assert.equal(B.liveUrlOf("http://x.vercel.app", "tools/a"), undefined);
+assert.equal(B.liveUrlOf("javascript:alert(1)", "tools/a"), undefined);
+assert.equal(B.liveUrlOf("https://x.vercel.app", "../a"), undefined);
+assert.equal(B.liveUrlOf(42, "tools/a"), undefined);

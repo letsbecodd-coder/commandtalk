@@ -362,6 +362,11 @@ function WorkDetail({
         const folder = st.folder;
         onChange((w) => (w.folder ? w : touch(w, { folder }, `🏭 폴더: ${folder}`)));
       }
+      // 합쳐졌으면 실제 주소를 작업물에 (비어 있을 때만)
+      if (st.stage === "merged" && st.liveUrl && task.build.repo === repoKey) {
+        const url = st.liveUrl;
+        onChange((w) => (w.url ? w : touch(w, { url, status: w.status === "idea" || w.status === "building" ? "launched" : w.status }, `🌐 실제 주소: ${url}`)));
+      }
       if (st.stage === task.build.stage && st.prUrl === task.build.prUrl && st.previewUrl === task.build.previewUrl) {
         setBuild(task.id, { checkedAt: Date.now() });
         return;
@@ -413,6 +418,7 @@ function WorkDetail({
     try {
       await mergeBuild(b.repo, b.prNumber);
       setBuild(task.id, { stage: "merged", checkedAt: Date.now() }, { status: "done" }, `✅ 합치기 승인: ${task.text.slice(0, 30)}`);
+      void refresh({ ...task, build: { ...b, stage: "ready" } }); // 실제 주소 받아 오기
     } catch (err) {
       setError(err instanceof Error ? err.message : "합치지 못했어요.");
       void refresh(task);

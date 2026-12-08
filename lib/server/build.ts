@@ -1,5 +1,5 @@
 import "server-only";
-import { BUILD_BRANCH_RE, BUILD_LABEL, toolFolderOf, BUILD_LIMITS, FIX_LABEL, REPO_RE, previewFromVercelComment, type VercelComment, isBlockedRepo, kstDayStart, type BuildStage, type BuildStatusResponse } from "@/lib/build-protocol";
+import { BUILD_BRANCH_RE, BUILD_LABEL, liveUrlOf, toolFolderOf, BUILD_LIMITS, FIX_LABEL, REPO_RE, previewFromVercelComment, type VercelComment, isBlockedRepo, kstDayStart, type BuildStage, type BuildStatusResponse } from "@/lib/build-protocol";
 
 /**
  * 자동 제작용 GitHub 쓰기 토큰 (Vercel Production 환경 변수에만).
@@ -133,7 +133,11 @@ export async function buildStatus(cfg: BuildConfig, repo: string, issueNo: numbe
 
   if (pr) {
     const base = { prNumber: pr.number, prUrl: pr.html_url };
-    if (pr.merged_at) return { stage: "merged", ...base };
+    if (pr.merged_at) {
+      const folder = await folderOf(cfg, repo, pr.number);
+      const liveUrl = folder ? liveUrlOf(await siteUrlOf(cfg, repo), folder) : undefined;
+      return { stage: "merged", ...base, ...(folder ? { folder } : {}), ...(liveUrl ? { liveUrl } : {}) };
+    }
     if (pr.state === "closed") return { stage: "closed", ...base };
     const [stage, previewUrl, folder] = await Promise.all([
       checkStage(cfg, repo, pr.head.sha),
@@ -152,6 +156,18 @@ export async function buildStatus(cfg: BuildConfig, repo: string, issueNo: numbe
   if (!run) return { stage: "waiting" };
   if (run.conclusion === "success") return { stage: "checking", runUrl: run.html_url };
   return { stage: "failed", runUrl: run.html_url };
+}
+
+/** 🏭 저장소 맨 위 site.json의 배포 주소 (없으면 없음) */
+async function siteUrlOf(cfg: BuildConfig, repo: string): Promise<string | undefined> {
+  try {
+    const file = await gh<{ content?: string; encoding?: string; size?: number }>(cfg, `/repos/${repo}/contents/site.json?ref=main`);
+    if (file.encoding !== "base64" || !file.content || (file.size ?? 0) > 4000) return undefined;
+    const json = JSON.parse(Buffer.from(file.content, "base64").toString("utf8")) as { url?: unknown };
+    return typeof json.url === "string" ? json.url : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** 🏭 PR이 한 도구 폴더(tools/<이름>)만 바꿨으면 그 폴더 */
