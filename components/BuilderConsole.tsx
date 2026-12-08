@@ -54,6 +54,9 @@ const TASK_NEXT = { todo: "doing", doing: "done", done: "todo" } as const;
 const TASK_LABEL = { todo: "할 일", doing: "하는 중", done: "완료" } as const;
 
 /** 🏗️ 빌더 콘솔: 작업물 보관함 + 더 키우기 + 할 일 + 개발 지시서 */
+/** 지금 시각 (이벤트 처리 안에서만 불러요) */
+const nowMs = () => Date.now();
+
 export default function BuilderConsole({
   settings,
   onOpenDrawer,
@@ -269,6 +272,8 @@ function WorkDetail({
   const [error, setError] = useState<string | null>(null);
   const [openBrief, setOpenBrief] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  /** ✨ 고급(Opus)으로 만들 할 일 (기본은 Sonnet — 비용 절반) */
+  const [proTasks, setProTasks] = useState<Set<string>>(new Set());
   const abortRef = useRef<AbortController | null>(null);
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -329,19 +334,20 @@ function WorkDetail({
     }
   };
 
-  const launch = async (task: WorkTask) => {
+  const launch = async (task: WorkTask, pro: boolean) => {
     if (!canBuild || !buildCfg) return;
     const left = buildCfg.perDay - buildCfg.usedToday;
-    if (!window.confirm(`🚀 ${work.repo}에 AI 제작을 시작할까요?\n\n"${task.text.slice(0, 80)}"\n\nAI가 새 브랜치에 만들고 PR을 올려요. main에는 대표님이 합쳐야 들어가요.\n오늘 남은 횟수: ${left}/${buildCfg.perDay}`)) return;
+    const cost = pro ? "✨ 고급(Opus): 품질 더 좋음 · 한 번에 약 1,000원" : "기본(Sonnet): 한 번에 약 400~500원";
+    if (!window.confirm(`🚀 ${work.repo}에 AI 제작을 시작할까요?\n\n"${task.text.slice(0, 80)}"\n\n${cost} (추정)\nAI가 새 브랜치에 만들고 PR을 올려요. main에는 대표님이 합쳐야 들어가요.\n오늘 남은 횟수: ${left}/${buildCfg.perDay}`)) return;
     setBusy(`build:${task.id}`);
     setError(null);
     try {
-      const res = await startBuild(work.repo, task.text.slice(0, 100), buildIssueBody(work, task));
+      const res = await startBuild(work.repo, task.text.slice(0, 100), buildIssueBody(work, task, { pro }));
       setBuildCfg({ ...buildCfg, usedToday: res.usedToday });
       setBuild(
         task.id,
         // 다시 만들 때 예전 PR·미리보기·고치기 횟수는 비워요
-        { repo: repoKey, issue: res.issue, issueUrl: res.issueUrl, startedAt: Date.now(), stage: "waiting", prNumber: undefined, prUrl: undefined, runUrl: undefined, previewUrl: undefined, fixes: undefined, checkedAt: undefined },
+        { repo: repoKey, issue: res.issue, issueUrl: res.issueUrl, startedAt: nowMs(), stage: "waiting", pro, prNumber: undefined, prUrl: undefined, runUrl: undefined, previewUrl: undefined, fixes: undefined, checkedAt: undefined },
         { status: "doing" },
         `🚀 AI 제작 시작: ${task.text.slice(0, 30)}`,
       );
@@ -865,14 +871,30 @@ function WorkDetail({
                       {busy === `brief:${t.id}` ? "지시서 쓰는 중…" : t.devBrief ? (openBrief === t.id ? "지시서 접기" : "📝 지시서 보기") : "📝 개발 지시서 만들기 (AI 1회)"}
                     </button>
                     {t.devBrief && canBuild && (!t.build || t.build.stage === "failed" || t.build.stage === "closed") && (
-                      <button
-                        type="button"
-                        onClick={() => void launch(t)}
-                        disabled={Boolean(busy)}
-                        className="rounded-full bg-signal px-3 py-1 text-[11px] font-bold text-on-signal disabled:opacity-40"
-                      >
-                        {busy === `build:${t.id}` ? "시작하는 중…" : t.build ? "🚀 다시 만들게 하기" : "🚀 AI에게 만들게 하기"}
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => void launch(t, proTasks.has(t.id))}
+                          disabled={Boolean(busy)}
+                          className="rounded-full bg-signal px-3 py-1 text-[11px] font-bold text-on-signal disabled:opacity-40"
+                        >
+                          {busy === `build:${t.id}` ? "시작하는 중…" : t.build ? "🚀 다시 만들게 하기" : "🚀 AI에게 만들게 하기"}
+                        </button>
+                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-panel px-2.5 py-1 text-[11px] font-semibold text-ink-dim">
+                          <input
+                            type="checkbox"
+                            checked={proTasks.has(t.id)}
+                            onChange={(e) => {
+                              const next = new Set(proTasks);
+                              if (e.target.checked) next.add(t.id);
+                              else next.delete(t.id);
+                              setProTasks(next);
+                            }}
+                            className="h-3.5 w-3.5 accent-[var(--color-signal)]"
+                          />
+                          ✨ 고급(Opus)
+                        </label>
+                      </>
                     )}
                     {t.devBrief && (
                       <button

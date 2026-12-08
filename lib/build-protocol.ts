@@ -56,6 +56,8 @@ export interface TaskBuild {
   issueUrl: string;
   startedAt: number;
   stage: BuildStage;
+  /** ✨ 고급(Opus)으로 만들었는지 */
+  pro?: boolean;
   prNumber?: number;
   prUrl?: string;
   runUrl?: string;
@@ -123,8 +125,16 @@ export function toolFolderOf(files: string[]): string | undefined {
 export const BUILD_BRANCH_RE = /^(claude\/)?issue-\d+(-|$)/;
 
 /** 이슈 본문: 대표가 승인한 개발 지시서 + 작업물 정보 */
-export function buildIssueBody(work: { name: string; summary: string; folder?: string }, task: { text: string; devBrief?: string; why?: string }): string {
+/** 이슈 본문에 이 표시가 있으면 AI 제작 장치가 Opus로 만들어요 (없으면 Sonnet) */
+export const PRO_MARKER = "<!-- ct:opus -->";
+
+export function buildIssueBody(
+  work: { name: string; summary: string; folder?: string },
+  task: { text: string; devBrief?: string; why?: string },
+  opts: { pro?: boolean } = {},
+): string {
   return [
+    ...(opts.pro ? [PRO_MARKER] : []),
     `> CommandTalk에서 대표가 승인한 자동 제작 요청이에요. 작업물: **${work.name}**`,
     work.summary ? `> ${work.summary.replace(/\n/g, " ").slice(0, 300)}` : "",
     "",

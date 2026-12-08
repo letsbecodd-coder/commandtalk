@@ -77,3 +77,7 @@ assert.equal(B.liveUrlOf("http://x.vercel.app", "tools/a"), undefined);
 assert.equal(B.liveUrlOf("javascript:alert(1)", "tools/a"), undefined);
 assert.equal(B.liveUrlOf("https://x.vercel.app", "../a"), undefined);
 assert.equal(B.liveUrlOf(42, "tools/a"), undefined);
+
+// ✨ 고급(Opus) 표시
+assert.ok(B.buildIssueBody({ name: "a", summary: "" }, { text: "t" }, { pro: true }).startsWith(B.PRO_MARKER));
+assert.ok(!B.buildIssueBody({ name: "a", summary: "" }, { text: "t" }).includes(B.PRO_MARKER));
