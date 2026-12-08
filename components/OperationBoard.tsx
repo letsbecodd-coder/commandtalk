@@ -102,7 +102,7 @@ export default function OperationBoard(props: Props) {
         )}
       </header>
 
-      <div className="thin-scroll min-h-0 flex-1 overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="thin-scroll min-h-0 flex-1 overflow-y-auto pb-4 md:pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-3xl flex-col gap-3 px-3 py-4 md:px-6">
           {selected ? (
             <OperationDetail

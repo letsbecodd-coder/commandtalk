@@ -115,7 +115,7 @@ export default function UnitList({
         )}
       </nav>
 
-      <ul className="thin-scroll min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <ul className="thin-scroll min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-3 md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {main.map((unit) => (
           <Row key={unit.id} unit={unit} history={histories[unit.id] ?? []} active={unit.id === activeId} onSelect={onSelect} big />
         ))}

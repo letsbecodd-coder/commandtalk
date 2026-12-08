@@ -38,7 +38,7 @@ export default function ChatInput({
         e.preventDefault();
         submit();
       }}
-      className="shrink-0 rounded-t-3xl bg-panel/85 px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-16px_var(--color-shade)] backdrop-blur-xl md:px-6 md:pb-4"
+      className="shrink-0 rounded-t-3xl bg-panel/85 px-3 pt-3 pb-3 shadow-[0_-8px_24px_-16px_var(--color-shade)] backdrop-blur-xl md:px-6 md:pb-[max(1rem,env(safe-area-inset-bottom))]"
     >
       {quickActions && quickActions.length > 0 && (
         // 가로로 스와이프하는 원클릭 명령 버튼

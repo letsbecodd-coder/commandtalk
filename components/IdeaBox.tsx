@@ -113,10 +113,11 @@ export default function IdeaBox({ ideas, onChange, verifying, verifyError, onVer
         >
           <Menu className="h-5 w-5" />
         </button>
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.9rem] bg-signal/15 text-xl shadow-soft">💡</span>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[15px] font-extrabold">아이디어 보관함</h2>
-          <p className="text-[10px] font-semibold text-ink-faint">새 아이디어 {count("new")}개 · [만들어 줘]를 눌러야 작업물로 가요</p>
+          <h1 className="flex items-center gap-1 truncate text-lg font-extrabold tracking-tight">
+            CommandTalk <span aria-hidden="true">⚡</span>
+          </h1>
+          <p className="text-[11px] font-semibold text-ink-dim">💡 아이디어 · 새 아이디어 {count("new")}개</p>
         </div>
       </header>
 

@@ -1,122 +1,122 @@
 @import "tailwindcss";
 
 /*
- * 말랑 테마 시스템
+ * 테마 시스템
  * - 색은 모두 CSS 변수: <html data-theme="..."> 에 따라 바뀌어요 (lib/theme.ts)
- * - 기본값(@theme)은 "말랑 미드나잇"
+ * - 기본값(@theme)은 "미드나잇"
  */
 @theme {
-  --color-void: #161826;
-  --color-panel: #1e2133;
-  --color-panel-2: #272b40;
-  --color-line: #2f3450;
-  --color-line-strong: #3d4366;
-  --color-ink: #eef0ff;
-  --color-ink-dim: #a9aed0;
-  --color-ink-faint: #6f7499;
-  --color-signal: #8be3c1;
-  --color-signal-dim: #3f7d68;
-  --color-on-signal: #10241c;
-  --color-accent: #b59cff;
-  --color-amber: #ffd27a;
-  --color-alert: #ff8fa3;
-  --color-shade: rgb(0 0 0 / 0.45);
+  --color-void: #111114;
+  --color-panel: #1b1b20;
+  --color-panel-2: #26262d;
+  --color-line: #2c2c34;
+  --color-line-strong: #3a3a44;
+  --color-ink: #f2f2f5;
+  --color-ink-dim: #a3a3ad;
+  --color-ink-faint: #7c7c87;
+  --color-signal: #2f6bff;
+  --color-signal-dim: #1f3a7a;
+  --color-on-signal: #ffffff;
+  --color-accent: #8fb0ff;
+  --color-amber: #ffcf6b;
+  --color-alert: #ff7a8a;
+  --color-shade: rgb(0 0 0 / 0.5);
 
   --font-sans: var(--font-nunito), "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --font-mono: var(--font-nunito), "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
 
-  /* 모서리를 전부 둥글게 */
-  --radius-xs: 0.375rem;
-  --radius-sm: 0.625rem;
-  --radius-md: 0.875rem;
-  --radius-lg: 1.125rem;
-  --radius-xl: 1.5rem;
-  --radius-2xl: 1.75rem;
-  --radius-3xl: 2rem;
+  /* 모서리: 둥글지만 단정하게 */
+  --radius-xs: 0.3rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.5rem;
 
   /* 테마 색이 살짝 묻은 부드러운 그림자 */
   --shadow-soft: 0 6px 18px -8px var(--color-shade), 0 2px 6px -3px var(--color-shade);
   --shadow-puffy: 0 18px 40px -16px var(--color-shade), 0 4px 12px -6px var(--color-shade);
 }
 
-/* 🍑 복숭아 우유 */
-[data-theme="peach"] {
+/* ⚓ 네이비 */
+[data-theme="navy"] {
   color-scheme: light;
-  --color-void: #fff3ee;
-  --color-panel: #fffaf7;
-  --color-panel-2: #ffe8df;
-  --color-line: #f6d8cd;
-  --color-line-strong: #ecbfaf;
-  --color-ink: #4b3530;
-  --color-ink-dim: #86675f;
-  --color-ink-faint: #b5968d;
-  --color-signal: #ee6c55;
-  --color-signal-dim: #f8b4a5;
+  --color-void: #f6f7fb;
+  --color-panel: #ffffff;
+  --color-panel-2: #eef1f7;
+  --color-line: #e2e6ee;
+  --color-line-strong: #c9d0de;
+  --color-ink: #151f45;
+  --color-ink-dim: #5b6478;
+  --color-ink-faint: #858ea3;
+  --color-signal: #1b2a5e;
+  --color-signal-dim: #b9c3dd;
   --color-on-signal: #ffffff;
-  --color-accent: #ff9fc4;
-  --color-amber: #d98a1c;
-  --color-alert: #dd4b63;
-  --color-shade: rgb(214 120 100 / 0.28);
+  --color-accent: #5b7bd5;
+  --color-amber: #a86a12;
+  --color-alert: #c93a54;
+  --color-shade: rgb(27 42 94 / 0.14);
 }
 
-/* 🫧 라벤더 젤리 */
-[data-theme="lavender"] {
+/* 🌷 로즈 */
+[data-theme="rose"] {
   color-scheme: light;
-  --color-void: #f5f2ff;
-  --color-panel: #fdfcff;
-  --color-panel-2: #ebe5ff;
-  --color-line: #e0d8fb;
-  --color-line-strong: #c9bdf4;
-  --color-ink: #3a3357;
-  --color-ink-dim: #6c6594;
-  --color-ink-faint: #a09ac3;
-  --color-signal: #8466ee;
-  --color-signal-dim: #cbbffb;
+  --color-void: #fff5f6;
+  --color-panel: #ffffff;
+  --color-panel-2: #fde8ec;
+  --color-line: #f2d3d9;
+  --color-line-strong: #e6b3bd;
+  --color-ink: #4d1b26;
+  --color-ink-dim: #85555f;
+  --color-ink-faint: #a8808a;
+  --color-signal: #d0405b;
+  --color-signal-dim: #f3b7c2;
   --color-on-signal: #ffffff;
-  --color-accent: #ff9fd6;
-  --color-amber: #c98a16;
-  --color-alert: #dc4f78;
-  --color-shade: rgb(120 96 220 / 0.25);
+  --color-accent: #e88aa0;
+  --color-amber: #a86a12;
+  --color-alert: #b72e4a;
+  --color-shade: rgb(208 64 91 / 0.14);
 }
 
-/* 🥤 민트 소다 */
-[data-theme="soda"] {
+/* 🌿 세이지 */
+[data-theme="sage"] {
   color-scheme: light;
-  --color-void: #ecf9f5;
-  --color-panel: #fbfffd;
-  --color-panel-2: #d9f4ea;
-  --color-line: #c9ecdf;
-  --color-line-strong: #a3dcc7;
-  --color-ink: #213f37;
-  --color-ink-dim: #52766c;
-  --color-ink-faint: #89aca2;
-  --color-signal: #17a982;
-  --color-signal-dim: #a3e3cf;
+  --color-void: #f2f4ef;
+  --color-panel: #f9faf7;
+  --color-panel-2: #e6ebe1;
+  --color-line: #d6ddcf;
+  --color-line-strong: #bcc7b2;
+  --color-ink: #22301e;
+  --color-ink-dim: #5a6854;
+  --color-ink-faint: #838f7e;
+  --color-signal: #3d6643;
+  --color-signal-dim: #b5c9b2;
   --color-on-signal: #ffffff;
-  --color-accent: #7fc4ff;
-  --color-amber: #c88616;
-  --color-alert: #d9505f;
-  --color-shade: rgb(40 150 120 / 0.25);
+  --color-accent: #7f9150;
+  --color-amber: #9a6a14;
+  --color-alert: #b04442;
+  --color-shade: rgb(61 102 67 / 0.14);
 }
 
-/* ☕ 코코아 마시멜로 */
-[data-theme="cocoa"] {
-  color-scheme: dark;
-  --color-void: #1f1917;
-  --color-panel: #2a2220;
-  --color-panel-2: #362c28;
-  --color-line: #44372f;
-  --color-line-strong: #58483f;
-  --color-ink: #f8ece4;
-  --color-ink-dim: #c9b1a4;
-  --color-ink-faint: #8f796d;
-  --color-signal: #f6b98b;
-  --color-signal-dim: #8a5f40;
-  --color-on-signal: #2a1a10;
-  --color-accent: #e9a0bb;
-  --color-amber: #ffd88a;
-  --color-alert: #ff9b9b;
-  --color-shade: rgb(0 0 0 / 0.5);
+/* 🪨 슬레이트 */
+[data-theme="slate"] {
+  color-scheme: light;
+  --color-void: #edf1f7;
+  --color-panel: #f7f9fc;
+  --color-panel-2: #e1e7f1;
+  --color-line: #d3dae7;
+  --color-line-strong: #b7c2d6;
+  --color-ink: #1f2d48;
+  --color-ink-dim: #56637d;
+  --color-ink-faint: #808ba1;
+  --color-signal: #4c6994;
+  --color-signal-dim: #b8c6dc;
+  --color-on-signal: #ffffff;
+  --color-accent: #7d93c4;
+  --color-amber: #9a6a14;
+  --color-alert: #b8404f;
+  --color-shade: rgb(40 60 100 / 0.14);
 }
 
 :root {
@@ -131,13 +131,9 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* 몽글몽글한 배경: 테마 색 두 방울 */
+/* 배경: 단색으로 깔끔하게 */
 .soft-bg {
   background-color: var(--color-void);
-  background-image:
-    radial-gradient(40rem 30rem at 0% 0%, color-mix(in oklab, var(--color-signal) 14%, transparent), transparent 70%),
-    radial-gradient(36rem 28rem at 100% 100%, color-mix(in oklab, var(--color-accent) 14%, transparent), transparent 70%);
-  background-attachment: fixed;
 }
 
 @layer base {

@@ -1,51 +1,51 @@
-/** 말랑 테마 5종. 색 값은 app/globals.css의 [data-theme] 블록에 있어요. */
+/** 테마 5종 (깔끔·전문가 느낌). 색 값은 app/globals.css의 [data-theme] 블록에 있어요. */
 export const THEMES = [
   {
-    id: "mochi",
+    id: "midnight",
     emoji: "🌙",
-    name: "말랑 미드나잇",
-    desc: "남색 밤하늘에 민트 한 방울",
+    name: "미드나잇",
+    desc: "어두운 바탕에 파란 포인트",
     dark: true,
-    // 미리보기 색: 배경, 말풍선, 포인트
-    swatch: ["#161826", "#272b40", "#8be3c1"],
+    // 미리보기 색: 배경, 카드, 포인트
+    swatch: ["#111114", "#26262d", "#2f6bff"],
   },
   {
-    id: "peach",
-    emoji: "🍑",
-    name: "복숭아 우유",
-    desc: "따뜻한 크림에 코랄 핑크",
+    id: "navy",
+    emoji: "⚓",
+    name: "네이비",
+    desc: "하얀 바탕에 남색",
     dark: false,
-    swatch: ["#fff3ee", "#ffe8df", "#ee6c55"],
+    swatch: ["#f6f7fb", "#ffffff", "#1b2a5e"],
   },
   {
-    id: "lavender",
-    emoji: "🫧",
-    name: "라벤더 젤리",
-    desc: "몽글몽글 연보라",
+    id: "rose",
+    emoji: "🌷",
+    name: "로즈",
+    desc: "연분홍 바탕에 장미색",
     dark: false,
-    swatch: ["#f5f2ff", "#ebe5ff", "#8466ee"],
+    swatch: ["#fff5f6", "#ffffff", "#d6455f"],
   },
   {
-    id: "soda",
-    emoji: "🥤",
-    name: "민트 소다",
-    desc: "톡 쏘는 청량한 민트",
+    id: "sage",
+    emoji: "🌿",
+    name: "세이지",
+    desc: "차분한 연초록",
     dark: false,
-    swatch: ["#ecf9f5", "#d9f4ea", "#17a982"],
+    swatch: ["#f2f4ef", "#f9faf7", "#3d6643"],
   },
   {
-    id: "cocoa",
-    emoji: "☕",
-    name: "코코아 마시멜로",
-    desc: "포근한 밤의 코코아",
-    dark: true,
-    swatch: ["#1f1917", "#362c28", "#f6b98b"],
+    id: "slate",
+    emoji: "🪨",
+    name: "슬레이트",
+    desc: "차분한 회청색",
+    dark: false,
+    swatch: ["#edf1f7", "#f7f9fc", "#53709c"],
   },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];
 
-export const DEFAULT_THEME: ThemeId = "mochi";
+export const DEFAULT_THEME: ThemeId = "midnight";
 export const THEME_STORAGE_KEY = "commandtalk:theme";
 
 export function isThemeId(value: unknown): value is ThemeId {

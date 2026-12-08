@@ -12,6 +12,7 @@ import FeedbackModal from "./FeedbackModal";
 import CostModal from "./CostModal";
 import BriefModal from "./BriefModal";
 import IdeaBox from "./IdeaBox";
+import BottomTabs from "./BottomTabs";
 import { IDEAS_KEY, IDEA_LIMITS, EFFORT_LABEL, type Idea } from "@/lib/ideas";
 import { verifyIdeas } from "@/lib/idea-ai";
 import { BRIEF_KEY, type Brief } from "@/lib/memory";
@@ -48,11 +49,16 @@ export default function CommandCenter() {
   const visibleUnits = useMemo(() => (showLegacy ? units : units.filter((u) => !u.legacy && !u.custom)), [units, showLegacy]);
   const boardView = showLegacy && searchParams.get("view") === "ops";
   const worksView = searchParams.get("view") === "works";
-  const ideasView = searchParams.get("view") === "ideas";
-  const activeUnit = boardView || worksView || ideasView ? undefined : visibleUnits.find((u) => u.id === searchParams.get("unit"));
+  // 📱 더보기: 예전 첫 화면(팀 목록·설정 바로가기)
+  const moreView = searchParams.get("view") === "more";
+  const unitParam = visibleUnits.find((u) => u.id === searchParams.get("unit"));
+  // 첫 화면은 💡 아이디어 (다른 화면이 아니면 모두 아이디어)
+  const ideasView = !boardView && !worksView && !moreView && !unitParam;
+  const activeUnit = boardView || worksView || ideasView || moreView ? undefined : unitParam;
   // 다른 화면에서 넘긴 요청: 그 톡방이 열리면 한 번 자동으로 보내요 (🔍 검증 받기, 💡 기획에게 다듬기)
   const [pendingSend, setPendingSend] = useState<{ unitId: string; text: string } | null>(null);
-  const roomOpen = Boolean(activeUnit) || boardView || worksView || ideasView;
+  // 모바일에서 목록을 전체 화면으로 보여 줄 때는 "더보기"뿐이에요
+  const roomOpen = !moreView;
   // 💡 아이디어 보관함
   const [ideas, setIdeas] = usePersistentState<Idea[]>(IDEAS_KEY, []);
   const [verifying, setVerifying] = useState<string[]>([]);
@@ -88,15 +94,22 @@ export default function CommandCenter() {
   const openUnit = useCallback(
     (id: string) => {
       setDrawerOpen(false);
-      const href = id === "ops" || id === "works" || id === "ideas" ? `/?view=${id}` : id.startsWith("work:") ? `/?view=works&work=${encodeURIComponent(id.slice(5))}` : `/?unit=${id}`;
-      if (roomOpen) {
-        // 방끼리 이동할 때는 기록을 쌓지 않아요 (뒤로가기 → 목록)
-        router.replace(href, { scroll: false });
-      } else {
+      const href =
+        id === "ideas" || id === "home"
+          ? "/"
+          : id === "ops" || id === "works" || id === "more"
+            ? `/?view=${id}`
+            : id.startsWith("work:")
+              ? `/?view=works&work=${encodeURIComponent(id.slice(5))}`
+              : `/?unit=${id}`;
+      if (ideasView) {
+        // 첫 화면(아이디어)에서 나갈 때만 기록을 쌓아요 (뒤로가기 → 아이디어)
         router.push(href, { scroll: false });
+      } else {
+        router.replace(href, { scroll: false });
       }
     },
-    [roomOpen, router],
+    [ideasView, router],
   );
 
   const appendMessage = useCallback(
@@ -199,7 +212,8 @@ export default function CommandCenter() {
   );
 
   return (
-    <div className="soft-bg flex h-[100dvh] w-full overflow-hidden bg-void">
+    <div className="soft-bg flex h-[100dvh] w-full flex-col overflow-hidden bg-void">
+      <div className="flex min-h-0 w-full flex-1">
       {/* 목록: 모바일 첫 화면은 전체 화면 목록, 방이 열리면 드로어로. PC는 항상 왼쪽에 */}
       {roomOpen ? (
         <>
@@ -225,7 +239,7 @@ export default function CommandCenter() {
 
       {/* 채팅: 모바일에서는 방이 열렸을 때만 표시 */}
       <main className={`${roomOpen ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col`}>
-        {ideasView ? (
+        {ideasView || moreView ? (
           <IdeaBox
             ideas={ideaList}
             defaultRepo={settings.githubRepo}
@@ -303,10 +317,16 @@ export default function CommandCenter() {
             onAutoSent={() => setPendingSend(null)}
             onIdeas={activeUnit.id === "chief" ? addIdeas : undefined}
           />
-        ) : (
-          <EmptyState />
-        )}
+        ) : null}
       </main>
+      </div>
+
+      {/* 📱 아래 탭: 아이디어 · 기획 · 작업물 · 더보기 (PC는 왼쪽 목록을 써요) */}
+      <BottomTabs
+        active={ideasView ? "ideas" : worksView ? "works" : moreView ? "more" : activeUnit?.id === "chief" ? "chief" : null}
+        newIdeas={ideaList.filter((i) => i.status === "new").length}
+        onSelect={openUnit}
+      />
 
       {briefOpen && <BriefModal onClose={() => setBriefOpen(false)} />}
 
@@ -315,7 +335,7 @@ export default function CommandCenter() {
       {feedbackOpen && (
         <FeedbackModal
           memos={feedback}
-          where={ideasView ? "아이디어 보관함" : worksView ? "빌더 콘솔" : boardView ? "프로젝트 보드" : activeUnit ? `${activeUnit.name} 톡방` : "팀 목록"}
+          where={ideasView ? "아이디어 보관함" : moreView ? "더보기" : worksView ? "빌더 콘솔" : boardView ? "프로젝트 보드" : activeUnit ? `${activeUnit.name} 톡방` : "팀 목록"}
           onChange={setFeedback}
           onClose={() => setFeedbackOpen(false)}
         />
@@ -337,18 +357,6 @@ export default function CommandCenter() {
           onClose={() => setSettingsOpen(false)}
         />
       )}
-    </div>
-  );
-}
-
-function EmptyState() {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
-      <span className="flex h-20 w-20 animate-bounce items-center justify-center rounded-[2rem] bg-panel text-4xl shadow-puffy [animation-duration:2.4s]">
-        💬
-      </span>
-      <p className="mt-2 text-base font-bold">무엇부터 할까요?</p>
-      <p className="text-sm text-ink-dim">💡 기획에게 아이디어를 묻고, 🛠️ 개발에게 맡기고, 🔍 검증에게 점검받아요.</p>
     </div>
   );
 }
