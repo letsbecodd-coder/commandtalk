@@ -142,7 +142,7 @@ export default function SignalPanel({
 
       {!hasNaver && (
         <p className="rounded-xl bg-panel-2 px-3 py-2 text-xs text-ink-dim">
-          네이버 검색 키가 필요해요. ⚙️ 설정 → <b>네이버 Client ID·Secret</b>에 넣어 주세요 (무료, 이 기기에만 저장).
+          네이버 검색 키가 필요해요. 네이버 클라우드 <b>NAVER API HUB</b>에서 받은 Client ID·Secret을 ⚙️ 설정에 넣어 주세요 (이 기기에만 저장).
         </p>
       )}
 

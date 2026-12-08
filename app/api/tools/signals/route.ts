@@ -14,10 +14,25 @@ import {
 
 export const maxDuration = 30;
 
-const ENDPOINT: Record<SignalSource, string> = {
-  blog: "https://openapi.naver.com/v1/search/blog.json",
-  cafe: "https://openapi.naver.com/v1/search/cafearticle.json",
+// 2026-07-31부터 새 키는 네이버 클라우드 NAVER API HUB에서만 발급돼요.
+// 예전 개발자센터 키(2027-06-30까지 사용 가능)도 되도록 HUB를 먼저 시도하고, 키가 안 맞으면 예전 주소로 한 번 더 시도해요.
+type Mode = "hub" | "legacy";
+const ENDPOINT: Record<Mode, Record<SignalSource, string>> = {
+  hub: {
+    blog: "https://naverapihub.apigw.ntruss.com/search/v1/blog",
+    cafe: "https://naverapihub.apigw.ntruss.com/search/v1/cafearticle",
+  },
+  legacy: {
+    blog: "https://openapi.naver.com/v1/search/blog.json",
+    cafe: "https://openapi.naver.com/v1/search/cafearticle.json",
+  },
 };
+
+function authHeaders(mode: Mode, id: string, secret: string): Record<string, string> {
+  return mode === "hub"
+    ? { "X-NCP-APIGW-API-KEY-ID": id, "X-NCP-APIGW-API-KEY": secret }
+    : { "X-Naver-Client-Id": id, "X-Naver-Client-Secret": secret };
+}
 
 interface NaverItem {
   title?: string;
@@ -47,8 +62,8 @@ function safeUrl(raw: unknown): string | null {
 }
 
 function naverMessage(status: number): string {
-  if (status === 401) return "네이버 키가 올바르지 않아요. 설정의 Client ID·Secret을 확인해 주세요.";
-  if (status === 403) return "네이버 앱에 '검색' API 사용 권한이 없어요. 네이버 개발자센터에서 검색 API를 추가해 주세요.";
+  if (status === 401) return "네이버 키가 올바르지 않아요. 설정의 Client ID·Secret을 확인해 주세요. (NAVER API HUB의 Application '인증 정보' 키)";
+  if (status === 403) return "네이버 앱에 블로그·카페 검색 권한이 없어요. NAVER API HUB에서 Application에 '블로그'와 '카페'를 체크해 주세요.";
   if (status === 429) return "네이버 검색 하루 한도를 넘었어요. 내일 다시 해 주세요.";
   return "네이버 검색 서버 오류예요. 잠시 뒤 다시 해 주세요.";
 }
@@ -74,21 +89,36 @@ export async function POST(request: Request) {
   if (!sources.length) return fail("모을 곳(블로그·카페)을 하나 이상 골라 주세요.", 400);
 
   const jobs = sources.flatMap((source) => PAIN_PHRASES.map((phrase) => ({ source, phrase })));
+  const call = async (mode: Mode, source: SignalSource, phrase: string) => {
+    const url = `${ENDPOINT[mode][source]}?query=${encodeURIComponent(`${query} ${phrase}`)}&display=${SIGNAL_LIMITS.perCall}&sort=sim`;
+    const res = await fetch(url, {
+      headers: authHeaders(mode, id, secret),
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(15_000)]),
+      cache: "no-store",
+    });
+    if (!res.ok) throw new NaverError(res.status);
+    const data = (await res.json().catch(() => null)) as { items?: NaverItem[] } | null;
+    return { source, phrase, items: Array.isArray(data?.items) ? data.items : [] };
+  };
+
   let results: { source: SignalSource; phrase: string; items: NaverItem[] }[];
   try {
-    results = await Promise.all(
-      jobs.map(async ({ source, phrase }) => {
-        const url = `${ENDPOINT[source]}?query=${encodeURIComponent(`${query} ${phrase}`)}&display=${SIGNAL_LIMITS.perCall}&sort=sim`;
-        const res = await fetch(url, {
-          headers: { "X-Naver-Client-Id": id, "X-Naver-Client-Secret": secret },
-          signal: AbortSignal.any([request.signal, AbortSignal.timeout(15_000)]),
-          cache: "no-store",
-        });
-        if (!res.ok) throw new NaverError(res.status);
-        const data = (await res.json().catch(() => null)) as { items?: NaverItem[] } | null;
-        return { source, phrase, items: Array.isArray(data?.items) ? data.items : [] };
-      }),
-    );
+    // 첫 요청으로 어느 창구 키인지 알아내고, 나머지는 같은 창구로 한꺼번에 보내요
+    let mode: Mode = "hub";
+    let first: Awaited<ReturnType<typeof call>>;
+    try {
+      first = await call("hub", jobs[0].source, jobs[0].phrase);
+    } catch (err) {
+      if (!(err instanceof NaverError) || (err.status !== 401 && err.status !== 403)) throw err;
+      try {
+        first = await call("legacy", jobs[0].source, jobs[0].phrase);
+        mode = "legacy";
+      } catch {
+        throw err; // 두 창구 다 안 되면 새 창구(HUB) 기준으로 알려 줘요
+      }
+    }
+    const rest = await Promise.all(jobs.slice(1).map(({ source, phrase }) => call(mode, source, phrase)));
+    results = [first, ...rest];
   } catch (err) {
     if (err instanceof NaverError) return fail(naverMessage(err.status), err.status === 401 || err.status === 403 ? 401 : 502);
     return fail("네이버 검색 서버에 연결하지 못했어요.", 502);
